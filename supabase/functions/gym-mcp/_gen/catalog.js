@@ -1334,5 +1334,6 @@ export const CATALOG = [
 ["9010","half-kneeling landmine press","barbell","delts","shoulders"],
 ["9011","suitcase carry","dumbbell","abs","waist"],
 ["9012","walking (outdoor)","body weight","cardiovascular system","cardio"],
-["9013","swimming","body weight","cardiovascular system","cardio"]
+["9013","swimming","body weight","cardiovascular system","cardio"],
+["9014","lever lying chest press","leverage machine","pectorals","chest"]
 ]
