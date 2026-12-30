@@ -55,6 +55,16 @@ The media files are not distributed in this repository; they are downloaded from
 source on first run. If you redistribute openGym with the media included, review the upstream
 license first.
 
+## 3D exercise figures
+
+The 3D player (`frontend/src/player3d/`, unchanged) and the 3D files in `frontend/public/3d/`
+come from [**TalktoFit 3D Exercises**](https://github.com/cihataykas/talktofit-3d-exercises)
+(commit 8fc05f3) by Mustafa Cihat Aykaş, under the **MIT License**
+([text](frontend/src/player3d/LICENSE)). The gym machines among them (`equipment/gym-*`) come
+from [**gym3d**](https://github.com/devteamdrew/gym3d) by devteamdrew, also **MIT**
+([text](frontend/public/3d/equipment/gym3d-LICENSE.txt)). The TalktoFit name and logo are not
+part of the license. `scripts/build-3d.py` copies the files.
+
 ## Pregnancy exercise illustrations
 
 The line-art frames in `frontend/public/media/wg/` (bird dog, cat-cow, banded clamshell, band
