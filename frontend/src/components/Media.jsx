@@ -53,3 +53,9 @@ export function Thumb({ ex: base }) {
   if (!ex.img) return <div className="thumb thumb-x"><Icon name="dumbbell" /></div>
   return <img className="thumb" loading="lazy" decoding="async" src={imgSrc(ex)} alt="" />
 }
+
+// "Machine 12": the number on the machine in the user's gym, set in the exercise details.
+export function MachineNo({ id }) {
+  const no = useStore(s => s.S.machines?.[id])
+  return no ? <span className="tag mno">{t('Machine {0}', no)}</span> : null
+}

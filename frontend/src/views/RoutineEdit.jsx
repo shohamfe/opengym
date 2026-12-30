@@ -6,7 +6,7 @@ import { exOr } from '../lib/exercises.js'
 import { uid } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { supersetUnits, cleanupSg, exLine, reorder, swapConfig } from '../lib/history.js'
-import { Thumb } from '../components/Media.jsx'
+import { Thumb, MachineNo } from '../components/Media.jsx'
 import { glyphPicker, exercisePicker, exConfigSheet, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { glyphOf } from '../lib/glyphs.js'
@@ -102,7 +102,7 @@ export default function RoutineEdit() {
         <div className={'item' + (inSS.has(i) ? ' in-ss' : '')} onClick={() => openRow(i, ex, e)}>
           {r.ex.length > 1 && <div className="iconbtn grip" aria-hidden="true" {...grip(i)}><Icon name="grip" /></div>}
           <Thumb ex={ex} />
-          <div className="grow"><div className="tt capitalize">{ex.n}</div><div className="ss"><PgBadge id={e.id} />{exLine(e, S.unit)}</div></div>
+          <div className="grow"><div className="tt capitalize">{ex.n}</div><div className="ss"><PgBadge id={e.id} /><MachineNo id={e.id} />{exLine(e, S.unit)}</div></div>
           <Icon name="chevronRight" className="chev" />
           <div style={{ display: 'contents' }}>
             {/* Visually hidden until tabbed to: the keyboard / screen-reader way to reorder. */}

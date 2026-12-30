@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI, armStale, cancelStale } from './store/useUI.js'
-import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, isUnilateralEx, allExercises, equipmentOf } from './lib/exercises.js'
+import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, isUnilateralEx, allExercises, searchExercises, equipmentOf } from './lib/exercises.js'
 import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, uid, exCount, DAYN, DAYS, MONTHS_LONG, ACCENTS, weekOrder } from './lib/format.js'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, isBw, isPerSide, sideReps, swapConfig } from './lib/history.js'
 import { isWork, cleanSet } from './lib/tech.js'
@@ -11,7 +11,7 @@ import { nav } from './lib/nav.js'
 import { starterRoutines, pregnancyStarterRoutines } from './lib/starter.js'
 import { pregOf, labelOf, reasonOf, gentle } from './lib/pregnancy.js'
 import { PgBadge, pregnancySheet } from './components/Pregnancy.jsx'
-import Media, { Thumb } from './components/Media.jsx'
+import Media, { Thumb, MachineNo } from './components/Media.jsx'
 import Stepper from './components/Stepper.jsx'
 import Icon from './components/Icon.jsx'
 import { Button, NumberField, Slider, Switch, Segmented, SelectRow, Row, Section } from './components/ui.jsx'
@@ -313,6 +313,12 @@ function ExerciseDetail({ ex, close }) {
       <span className="tag"><Icon name="dumbbell" />{t(ex.eq)}</span>
       {(ex.sm || []).slice(0, 3).map((s, i) => <span key={i} className="tag">{t(s)}</span>)}
     </div>
+    <div className="sect-b" style={{ marginBottom: 10 }}>
+      <Row title={t('Machine number')} subtitle={t('The number on it in your gym. Search for it to find this exercise.')}>
+        <NumberField nullable decimal={false} maxLength={4} className="input" placeholder="–" aria-label={t('Machine number')} value={st.machines?.[ex.id]}
+          onChange={v => update(s => { s.machines ||= {}; if (v) s.machines[ex.id] = v; else delete s.machines[ex.id] })} style={{ width: 76, textAlign: 'center' }} />
+      </Row>
+    </div>
     {labelOf(ex.id, st) && <>
       <div className={'exnote pgnote ' + { avoid: 'avoid', caution: 'care', rec: 'good' }[labelOf(ex.id, st)]}>{t(reasonOf(ex.id, st))}</div>
       <Button size="sm" variant="ghost" trailingIcon="chevronRight" style={{ marginBottom: 8 }} onClick={() => pregnancySheet()}>{t('About exercise in pregnancy')}</Button>
@@ -424,6 +430,7 @@ export function deleteCustomEx(ex, afterDelete) {
         // stamp the name into history entries so past workouts stay readable
         s.workouts.forEach(w => w.entries.forEach(e => { if (e.id === ex.id) e.n = ex.n }))
         delete s.exWeights[ex.id]
+        if (s.machines) delete s.machines[ex.id]
       })
       toast(t('Exercise deleted'))
       afterDelete && afterDelete()
@@ -454,11 +461,9 @@ function ExercisePicker({ onPick: pick, close, like, good, query }) {
   // Swapping: '' = all, 'tg' = same target muscle, 'bp' = same body part as `like`.
   const [sim, setSim] = useState(() => !like ? '' : like.tg && all.filter(e => e.id !== like.id && e.tg === like.tg).length >= 2 ? 'tg' : like.bp ? 'bp' : '')
   const [shown, setShown] = useState(50)
-  const ql = q.toLowerCase().trim()
   const chosen = !sim && bp === '★'
-  const pre = all.filter(e => e.id !== like?.id &&
-    (sim ? e[sim] === like[sim] : chosen ? usage[e.id] : (!bp || e.bp === bp)) &&
-    (!ql || e.n.toLowerCase().includes(ql) || e.tg.includes(ql) || e.eq.includes(ql) || (e.desc || '').toLowerCase().includes(ql)))
+  const pre = searchExercises(all.filter(e => e.id !== like?.id &&
+    (sim ? e[sim] === like[sim] : chosen ? usage[e.id] : (!bp || e.bp === bp))), q, st.machines)
   let base = pre.filter(pgOk)
   const hidden = preg && pg === 'safe' ? pre.length - base.length : 0
   if (chosen) base = [...base].sort((a, b) => (usage[b.id] - usage[a.id]) || (a.n < b.n ? -1 : 1))
@@ -492,7 +497,7 @@ function ExercisePicker({ onPick: pick, close, like, good, query }) {
         <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, no animation')}</div></div><Icon name="plus" className="chev" />
       </div>}
       {f.slice(0, shown).map(e => <div key={e.id} className="item" onClick={() => onPick(e)}>
-        <Thumb ex={e} /><div className="grow"><div className="tt capitalize">{e.n}</div><div className="ss capitalize"><PgBadge id={e.id} />{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
+        <Thumb ex={e} /><div className="grow"><div className="tt capitalize">{e.n}</div><div className="ss capitalize"><PgBadge id={e.id} /><MachineNo id={e.id} />{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
         {usage[e.id] && <span className="tag acc"><Icon name="starFill" /></span>}<Icon name="plus" className="chev" />
       </div>)}
       {f.length === 0 && chosen && <div className="empty">{t('Nothing chosen yet — add exercises and they’ll show up here.')}</div>}

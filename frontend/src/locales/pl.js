@@ -926,4 +926,7 @@ export default {
   'Saved in your history and stats, but it won\'t change your next targets.': 'Zapisany w historii i statystykach, ale nie zmienia kolejnych celów.',
   'Rotate routines': 'Rotuj plany',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': 'Opuszczony dzień? Dni treningowe zostają te same, ale każdy dostaje plan następny po ostatnio zrobionym.',
+  'Machine number': 'Numer maszyny',
+  'The number on it in your gym. Search for it to find this exercise.': 'Numer na maszynie w Twojej siłowni. Wyszukaj go, aby znaleźć to ćwiczenie.',
+  'Machine {0}': 'Maszyna {0}',
 }

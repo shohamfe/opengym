@@ -47,6 +47,17 @@ export function registerCustom(list) {
 // Full searchable catalogue — customs first so your own exercises are easy to find.
 export const allExercises = st => [...(st.customEx || []), ...EXDB]
 
+// Text search over a list of exercises. A number (12 or #12) also finds the exercises on that
+// machine in the user's gym (S.machines: exercise id -> number), and puts them first.
+export function searchExercises(list, q, machines) {
+  const ql = q.toLowerCase().trim()
+  if (!ql) return list
+  const no = +ql.replace(/^#/, '')
+  const onMachine = no ? list.filter(e => machines?.[e.id] === no) : []
+  return [...onMachine, ...list.filter(e => !onMachine.includes(e) &&
+    (e.n.toLowerCase().includes(ql) || e.tg.includes(ql) || e.eq.includes(ql) || (e.desc || '').toLowerCase().includes(ql)))]
+}
+
 // Media normally sits next to the app (img/ and gif/, mounted into the web container).
 // A build can point them somewhere else — the demo build pulls them off a CDN instead of
 // shipping ~140 MB of images into the deployment.
