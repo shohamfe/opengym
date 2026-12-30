@@ -927,5 +927,8 @@ export default {
   'Rotate routines': 'Rodar rotinas',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': 'Perdeu um dia? Seus dias de treino continuam os mesmos, mas cada um pega a rotina seguinte à última que você fez.',
   'Common mistakes': 'Erros comuns',
-  'Correct form': 'Execução correta'
+  'Correct form': 'Execução correta',
+  'Machine number': 'Número da máquina',
+  'The number on it in your gym. Search for it to find this exercise.': 'O número que tem no teu ginásio. Pesquisa-o para encontrar este exercício.',
+  'Machine {0}': 'Máquina {0}',
 }

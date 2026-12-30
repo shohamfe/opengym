@@ -927,5 +927,8 @@ export default {
   'Rotate routines': 'Чередовать программы',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': 'Пропустили день? Дни тренировок остаются прежними, но каждый получает программу после последней выполненной.',
   'Common mistakes': 'Частые ошибки',
-  'Correct form': 'Правильная техника'
+  'Correct form': 'Правильная техника',
+  'Machine number': 'Номер тренажёра',
+  'The number on it in your gym. Search for it to find this exercise.': 'Номер на тренажёре в вашем зале. Введите его в поиск, чтобы найти это упражнение.',
+  'Machine {0}': 'Тренажёр {0}',
 }

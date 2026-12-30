@@ -927,5 +927,8 @@ export default {
   'Rotate routines': '루틴 순환',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': '하루 빠졌나요? 운동하는 요일은 그대로지만, 매번 마지막으로 한 루틴의 다음 루틴이 배정돼요.',
   'Common mistakes': '흔한 실수',
-  'Correct form': '올바른 자세'
+  'Correct form': '올바른 자세',
+  'Machine number': '기구 번호',
+  'The number on it in your gym. Search for it to find this exercise.': '헬스장 기구에 적힌 번호입니다. 번호로 검색하면 이 운동을 찾을 수 있어요.',
+  'Machine {0}': '기구 {0}',
 }

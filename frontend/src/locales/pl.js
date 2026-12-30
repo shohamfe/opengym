@@ -927,5 +927,8 @@ export default {
   'Rotate routines': 'Rotuj plany',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': 'Opuszczony dzień? Dni treningowe zostają te same, ale każdy dostaje plan następny po ostatnio zrobionym.',
   'Common mistakes': 'Częste błędy',
-  'Correct form': 'Poprawna technika'
+  'Correct form': 'Poprawna technika',
+  'Machine number': 'Numer maszyny',
+  'The number on it in your gym. Search for it to find this exercise.': 'Numer na maszynie w Twojej siłowni. Wyszukaj go, aby znaleźć to ćwiczenie.',
+  'Machine {0}': 'Maszyna {0}',
 }

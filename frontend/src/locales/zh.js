@@ -927,5 +927,8 @@ export default {
   'Rotate routines': '轮换训练计划',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': '错过一天？训练日不变，但每次都会安排你上次完成的计划之后的那个。',
   'Common mistakes': '常见错误',
-  'Correct form': '正确动作'
+  'Correct form': '正确动作',
+  'Machine number': '器械编号',
+  'The number on it in your gym. Search for it to find this exercise.': '健身房里器械上的编号。搜索编号即可找到此动作。',
+  'Machine {0}': '器械 {0}',
 }

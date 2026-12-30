@@ -927,5 +927,8 @@ export default {
   'Rotate routines': 'Rutinleri döndür',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': 'Bir gün mü kaçırdın? Antrenman günlerin aynı kalır ama her biri en son yaptığın rutinden sonrakini alır.',
   'Common mistakes': 'Sık yapılan hatalar',
-  'Correct form': 'Doğru form'
+  'Correct form': 'Doğru form',
+  'Machine number': 'Makine numarası',
+  'The number on it in your gym. Search for it to find this exercise.': 'Salonundaki makinenin numarası. Bu egzersizi bulmak için numarayı ara.',
+  'Machine {0}': 'Makine {0}',
 }
