@@ -1,167 +1,173 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { effectiveRoutine, effectiveRoutineId, streakWeeks, lastBW, setsDoneActive, workoutVolume } from '../lib/history.js'
-import { fmtNum, todayISO, isoOf, weekKey, startOfWeek, DAYS } from '../lib/format.js'
+import { effectiveRoutine, streakWeeks, lastBW, workoutVolume, setsDone } from '../lib/history.js'
+import { fmtNum, todayISO, isoOf, weekKey, startOfWeek, exCount, DAYN, DAYS } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
-import { bwSheet, dayOverrideSheet, calendarSheet, startFlow, loadStarterPlan, bwDeltaColor, WorkoutRow } from '../sheets.jsx'
+import { bwSheet, dayOverrideSheet, calendarSheet, startFlow, loadStarterPlan } from '../sheets.jsx'
 import { loadOfWorkouts, rankOf, MUSCLE_NAME } from '../lib/muscles.js'
+import { kindOf, kindOfWorkout, muscleColor, KINDS, KIND_NAME } from '../lib/kind.js'
+import { fitTitle } from '../lib/fit.js'
+import { bodyOf } from '../lib/profile.js'
 import Icon from '../components/Icon.jsx'
+import Buddy, { Face } from '../components/Buddy.jsx'
+import BodyMap from '../components/BodyMap.jsx'
 import { Button } from '../components/ui.jsx'
-import { glyphOf } from '../lib/glyphs.js'
 import { PregLine } from '../components/Pregnancy.jsx'
 
-const KEY = { done: 'Done', plan: 'Planned', ovr: 'Moved' }
 const MINOR = ['serratus', 'obliques', 'adductors', 'hip-flexors', 'tibialis', 'forearm']
-
-// Home = what to do now + a quick glance. Deep charts & history live in Stats.
-// Email sign-in uses the address as the name; never print it as one.
-const greeting = (d, name) => {
-  const h = d.getHours(), g = t(h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening')
-  return name && !name.includes('@') ? `${g}, ${name}` : g
-}
+const short = v => (v >= 10000 ? fmtNum(Math.round(v / 100) / 10) + 'k' : fmtNum(v))
+const volOf = ws => ws.reduce((v, w) => v + (w.vol ?? workoutVolume(w)), 0)
+const list = names => names.length > 1 ? t('{0} and {1}', names.slice(0, -1).join(', '), names[names.length - 1]) : names[0]
 
 export default function Home() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
-  const user = useStore(s => s.user)
-  const [weekOffset, setWeekOffset] = useState(0)
+  const today = todayISO()
+  const [sel, setSel] = useState(today)
+  const [msel, setMsel] = useState(null)
+  if (!S.routines.length && !S.workouts.length && !S.active) return <NoPlan />
 
-  const today = new Date()
-  const routine = effectiveRoutine(S, todayISO())
-  const todayOvr = S.dayPlan[todayISO()] !== undefined
-  const bw = lastBW(S)
-  const prevBW = S.bodyweight.length > 1 ? S.bodyweight[S.bodyweight.length - 2] : null
-  const delta = bw && prevBW ? bw.w - prevBW.w : null
+  const start = startOfWeek(new Date(), S.weekStart)
+  const week = Array.from({ length: 7 }, (_, i) => { const d = new Date(start); d.setDate(start.getDate() + i); return isoOf(d) })
+  const wOf = iso => S.workouts.findLast(w => w.d === iso)
+  const day = new Date(sel + 'T12:00:00')
 
-  const wkStart = startOfWeek(today, S.weekStart); wkStart.setDate(wkStart.getDate() + weekOffset * 7)
-  const doneDays = new Set(S.workouts.map(w => w.d))
-  const strip = [], kinds = new Set()
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(wkStart); d.setDate(wkStart.getDate() + i)
-    const iso = isoOf(d)
-    const eff = effectiveRoutineId(S, iso), ovr = S.dayPlan[iso] !== undefined, done = doneDays.has(iso)
-    const dot = done ? ' done' : ovr && eff ? ' ovr' : eff ? ' plan' : ''
-    if (dot) kinds.add(dot.trim())
-    strip.push(<div key={i} role="button" aria-label={d.getDate() + ' ' + t(DAYS[d.getDay()]) + (dot ? ', ' + t(KEY[dot.trim()]) : '')} className={'wday' + (iso === todayISO() ? ' today' : '')} onClick={() => dayOverrideSheet(iso)}>
-      <div className="lbl">{t(DAYS[d.getDay()])}</div><div className="num">{d.getDate()}</div><div className={'dot' + dot} /></div>)
-  }
-  const wkEnd = new Date(wkStart); wkEnd.setDate(wkStart.getDate() + 6)
-  const wkLabel = weekOffset === 0 ? t('This week') : `${wkStart.getDate()} ${wkStart.toLocaleDateString(dateLocale(), { month: 'short' })} – ${wkEnd.getDate()} ${wkEnd.toLocaleDateString(dateLocale(), { month: 'short' })}`
-
-  const wThisWeek = S.workouts.filter(w => weekKey(w.d, S.weekStart) === weekKey(todayISO(), S.weekStart)).length
-  const plannedPerWeek = Object.keys(S.week).filter(k => S.week[k]).length
-
-  // glance cards: last session, this week vs last, what hasn't been trained
-  const lastW = S.workouts[S.workouts.length - 1]
-  const thisWk = weekKey(todayISO(), S.weekStart)
-  const prevStart = startOfWeek(today, S.weekStart); prevStart.setDate(prevStart.getDate() - 7)
-  const prevWk = weekKey(isoOf(prevStart), S.weekStart)
-  const wkWorkouts = S.workouts.filter(w => weekKey(w.d, S.weekStart) === thisWk)
-  const volOf = ws => ws.reduce((v, w) => v + (w.vol ?? workoutVolume(w)), 0)
-  const vol = volOf(wkWorkouts), prevVol = volOf(S.workouts.filter(w => weekKey(w.d, S.weekStart) === prevWk))
-  const volPct = prevVol ? Math.round((vol - prevVol) / prevVol * 100) : null
+  // this week: what it trained, how much, against last week
+  const wk = weekKey(today, S.weekStart)
+  const mine = S.workouts.filter(w => weekKey(w.d, S.weekStart) === wk)
+  const prev = new Date(start); prev.setDate(prev.getDate() - 7)
+  const vol = volOf(mine), prevVol = volOf(S.workouts.filter(w => w.d >= isoOf(prev) && w.d < week[0]))
+  const pct = vol && prevVol ? Math.round((vol - prevVol) / prevVol * 100) : null
+  const planned = Object.keys(S.week).filter(k => S.week[k]).length
+  const load = loadOfWorkouts(mine)
+  const colors = Object.fromEntries(Object.keys(load).map(m => [m, muscleColor(m)]))
   // small helper muscles (serratus, shins…) rarely get direct work; naming them first is noise
-  const missed = rankOf(loadOfWorkouts(wkWorkouts)).missed.filter(m => !MINOR.includes(m))
-  // on a rest day, say when the next session is instead of leaving "Rest day" on its own
-  let next = null
-  if (!routine && !S.active) for (let i = 1; i <= 7 && !next; i++) {
-    const d = new Date(today); d.setDate(d.getDate() + i)
-    const r = effectiveRoutine(S, isoOf(d))
-    if (r) next = { r, d }
-  }
+  const missed = rankOf(load).missed.filter(m => !MINOR.includes(m))
+  const sets = msel && Math.round(load[msel] || 0)
+  const bw = lastBW(S)
+  const toGo = bw && S.targetW ? Math.abs(S.targetW - bw.w) : null
 
-  // today's session shown right under the week strip
-  const onToday = () => { if (S.active) nav('/workout'); else if (routine) startFlow(routine.id); else dayOverrideSheet(todayISO()) }
-
-  return <div className="narrow">
-    <div className="hdr home-hdr">
-      <div><h1>{user || S.profile ? greeting(today, S.profile?.name || user?.name) : 'openGym'}</h1><div className="sub">{today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
-      <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button>
+  return <div className="col">
+    <div className="hdr" style={{ marginTop: 0 }}>
+      <div><h1>{t(DAYN[day.getDay()])}</h1><div className="sub">{day.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'long' })}</div></div>
+      <div className="row" style={{ gap: 8 }}>
+        <button className="streak" aria-label={t('{0} week streak', streakWeeks(S))} onClick={() => calendarSheet()}><Icon name="flame" />{streakWeeks(S)}</button>
+        <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button>
+      </div>
     </div>
     <PregLine ask />
 
-    <div className="card">
-      <div className="row between" style={{ marginBottom: 8 }}>
-        <button className="iconbtn" style={{ fontSize: 15 }} onClick={() => setWeekOffset(w => w - 1)} aria-label="Previous week"><Icon name="chevronLeft" /></button>
-        <div className="small muted" style={{ fontWeight: 500 }}>{wkLabel}</div>
-        <button className="iconbtn" style={{ fontSize: 15 }} onClick={() => setWeekOffset(w => w + 1)} aria-label="Next week"><Icon name="chevronRight" /></button>
-      </div>
-      <div className="week">{strip}</div>
-      {/* a key only earns its space when the week mixes dot colours; a lone green dot explains itself */}
-      {kinds.size > 1 && <div className="wk-key">{['done', 'plan', 'ovr'].filter(k => kinds.has(k)).map(k =>
-        <span key={k}><i className={'dot ' + k} />{t(KEY[k])}</span>)}</div>}
-      <div className="today-row" onClick={onToday}>
-        <div className="row" style={{ gap: 9, minWidth: 0 }}>
-          <span className="lrow-i" style={{ background: S.active ? 'var(--orange)' : routine ? 'var(--acc)' : 'var(--surface-3)' }}>
-            <Icon name={S.active ? 'timer' : routine ? glyphOf(routine.emoji) : 'moon'} />
-          </span>
-          <div style={{ minWidth: 0 }}>
-            <div className="lbl2">{t('Today')}{todayOvr && routine ? ' · ' + t('rescheduled') : ''}</div>
-            <div className="ttl">{S.active ? t('{0} — in progress', S.active.name) : routine ? routine.name : t('Rest day')}</div>
-            {next && <div className="small muted">{t('Next: {0}', next.r.name)} · {t(DAYS[next.d.getDay()])}</div>}
-          </div>
-        </div>
-        {S.active ? <span className="tag" style={{ color: 'var(--orange)', background: 'color-mix(in srgb,var(--orange) 16%,transparent)' }}>{t('Resume')}</span>
-          : routine ? <span className="btn primary sm" style={{ width: 'auto', flex: 'none' }}><Icon name="play" />{t('Start')}</span>
-          : <Icon name="plus" className="chev" />}
-      </div>
-      <button className="streak-row" onClick={() => calendarSheet()}>
-        <Icon name="flame" style={{ color: 'var(--orange)' }} />
-        <b>{t('{0} week streak', streakWeeks(S))}</b>
-        <span className="muted">· {wThisWeek}{plannedPerWeek ? ' / ' + plannedPerWeek : ''} {t('this week')}</span>
-        <Icon name="chevronRight" className="chev" />
+    <div className="week">{week.map(iso => {
+      const d = new Date(iso + 'T12:00:00'), w = wOf(iso), r = effectiveRoutine(S, iso)
+      const kind = w ? kindOfWorkout(w, S) : r ? kindOf(r) : null
+      const moved = !w && S.dayPlan[iso] !== undefined
+      return <button key={iso} className={'wday' + (w ? ' done' : '') + (iso === today ? ' today' : '') + (kind ? ' k-' + kind : '')} aria-pressed={iso === sel}
+        aria-label={t(DAYN[d.getDay()]) + ' ' + d.getDate() + ', ' + t(w ? 'Done' : moved ? 'Moved' : r ? 'Planned' : 'Rest')} onClick={() => setSel(iso)}>
+        <span className="lbl">{t(DAYS[d.getDay()])}</span><span className="d">{d.getDate()}</span>
+        {w ? <Face /> : <i className={kind ? 'dot' : ''} />}
+      </button>
+    })}</div>
+
+    <DayCard key={sel} iso={sel} w={wOf(sel)} />
+
+    <section className="card">
+      <h2>{t('Muscles this week')}</h2>
+      <p className="muted" style={{ margin: '-6px 0 14px', minHeight: 22 }}>{msel
+        ? t(MUSCLE_NAME[msel]) + ', ' + (sets ? t(sets === 1 ? '{0} set' : '{0} sets', sets) : t('not trained yet this week'))
+        : !mine.length ? t('Nothing yet. Your first workout colours it in.')
+          : missed.length ? t('Still to come: {0}', list(missed.slice(0, 3).map(m => t(MUSCLE_NAME[m])))) : t('Every muscle trained')}</p>
+      <BodyMap className="tappable" colors={colors} body={bodyOf(S)} selected={msel} onMuscle={m => setMsel(x => (x === m ? null : m))} />
+      <div className="legend">{KINDS.map(k => <span key={k} style={{ opacity: Object.values(colors).includes(`var(--${k})`) ? 1 : .45 }}><i style={{ background: `var(--${k})` }} />{t(KIND_NAME[k])}</span>)}</div>
+    </section>
+
+    <div className="duo">
+      <section className="card">
+        <p className="cap">{t('Body weight')}</p>
+        {bw ? <>
+          <button className="bwn" onClick={() => bwSheet()} aria-label={t('Log body weight')}><span className="d">{fmtNum(bw.w)}</span> {S.unit}</button>
+          <p className="muted small">{toGo == null ? '' : toGo < 0.05 ? t('Goal reached') : t('{0} to your goal', fmtNum(toGo) + ' ' + S.unit)}</p>
+          <Nudge w={bw.w} />
+        </> : <Button size="sm" icon="plus" onClick={() => bwSheet()}>{t('Log')}</Button>}
+      </section>
+      <button className="card sky" onClick={() => nav('/stats')}>
+        <span className="cap">{t('Lifted this week')}</span>
+        <span><span className="d">{short(vol)}</span> {S.unit}</span>
+        <span className="small">{planned ? t('{0} of {1} workouts', mine.length, planned) : t(mine.length === 1 ? '{0} workout' : '{0} workouts', mine.length)}
+          {pct != null && <><br />{t('{0} vs last week', (pct > 0 ? '+' : '') + pct + '%')}</>}</span>
+        <span className="ticks" aria-hidden="true">{Array.from({ length: Math.max(planned, mine.length, 1) }, (_, i) => <i key={i} className={i < mine.length ? 'on' : ''} />)}</span>
       </button>
     </div>
+  </div>
+}
 
-    {!S.routines.length && !S.active && (
-      <div className="card">
-        <div className="row" style={{ gap: 10, marginBottom: 6 }}>
-          <span className="lrow-i"><Icon name="sparkles" /></span>
-          <div className="big" style={{ fontSize: 22 }}>{t('Welcome!')}</div>
-        </div>
-        <div className="muted small" style={{ marginBottom: 12 }}>{t('Set up your weekly routine to get going — or load a ready-made Push / Pull / Legs plan.')}</div>
-        <Button variant="primary" icon="sparkles" onClick={loadStarterPlan}>{t('Load starter plan (PPL)')}</Button>
-        <div style={{ height: 8 }} /><Button onClick={() => nav('/plan')}>{t('Build my own plan')}</Button>
-      </div>
-    )}
+// ±0.1 on the last weight, saved as today's.
+function Nudge({ w }) {
+  const update = useStore(s => s.update)
+  const go = d => update(s => {
+    const iso = todayISO(), n = Math.round((w + d) * 10) / 10, b = s.bodyweight.find(x => x.d === iso)
+    if (b) { b.w = n; b.t = Date.now() } else { s.bodyweight.push({ d: iso, w: n, t: Date.now() }); s.bodyweight.sort((a, c) => (a.d < c.d ? -1 : 1)) }
+  })
+  return <div className="nudge">
+    <button aria-label={t('Lower weight')} onClick={() => go(-0.1)}><Icon name="minus" /></button>
+    <button aria-label={t('Raise weight')} onClick={() => go(0.1)}><Icon name="plus" /></button>
+  </div>
+}
 
-    {lastW && <>
-      <div className="row between" style={{ margin: '4px 4px 6px' }}>
-        <h4 className="sec" style={{ margin: 0 }}>{t('Last workout')}</h4>
-        <Button size="sm" variant="ghost" trailingIcon="chevronRight" style={{ width: 'auto' }} onClick={() => nav('/history')}>{t('All')}</Button>
-      </div>
-      <div className="list" style={{ marginBottom: 12 }}><WorkoutRow w={lastW} onClick={() => nav('/history/' + lastW.id)} /></div>
-      <div className="tiles">
-        <div className="tile tappable" onClick={() => nav('/stats')}>
-          <div className="l"><Icon name="dumbbell" />{t('Volume')}</div>
-          <div className="v">{vol ? (vol >= 10000 ? fmtNum(Math.round(vol / 100) / 10) + 'k' : fmtNum(vol)) : '—'} <span className="muted" style={{ fontSize: 14 }}>{S.unit}</span></div>
-          {/* down weeks are normal (deloads), so they're grey, never red */}
-          <div className="small" style={{ color: volPct > 0 ? 'var(--acc)' : 'var(--label-2)' }}>
-            {!vol ? t('none yet this week') : volPct == null ? t('first week logged') : t('{0} vs last week', (volPct > 0 ? '+' : '') + volPct + '%')}</div>
-        </div>
-        <div className="tile tappable" onClick={() => nav('/stats')}>
-          <div className="l"><Icon name="target" />{t('Missed')}</div>
-          <div className="v" style={{ fontSize: 22 }}>{!wkWorkouts.length ? '—' : missed.length ? t(MUSCLE_NAME[missed[0]]) : t('All covered')}</div>
-          <div className="small muted">{!wkWorkouts.length ? t('this week') : missed.length > 1 ? t('+{0} more this week', missed.length - 1) : missed.length ? t('this week') : t('every muscle hit')}</div>
-        </div>
-      </div>
-    </>}
+// The selected day: what is planned, running or done, and the one thing to do about it.
+function DayCard({ iso, w }) {
+  const nav = useNavigate()
+  const S = useStore(s => s.S)
+  const today = todayISO(), now = iso === today
+  const running = now && S.active
+  const r = effectiveRoutine(S, iso)
+  const change = <button className="rbtn" aria-label={t('Change this day')} onClick={() => dayOverrideSheet(iso)}><Icon name="pencil" /></button>
+  const start = (label, go) => <Button variant="primary" onClick={go}>{label}</Button>
 
-    {/* the chart lives on Stats; Home keeps the number and the one action you take here */}
-    <div className="card bw-row tappable" onClick={() => nav('/stats')}>
-      <div className="grow" style={{ minWidth: 0 }}>
-        <div className="small muted">{t('Body weight')}</div>
-        {bw ? <>
-          <div className="row" style={{ gap: 8, alignItems: 'baseline' }}>
-            <span className="big">{fmtNum(bw.w)} <span className="muted" style={{ fontSize: '1rem' }}>{S.unit}</span></span>
-            {!!delta && <span className="small row" style={{ gap: 2, fontWeight: 500, color: bwDeltaColor(delta, bw.w) }}>
-              <Icon name={delta > 0 ? 'arrowUp' : 'arrowDown'} style={{ fontSize: 12 }} />{fmtNum(Math.abs(delta))}</span>}
-          </div>
-          {S.targetW && <div className="small goal-t">{t('Goal')} {fmtNum(S.targetW)} {S.unit} · {Math.abs(S.targetW - bw.w) < 0.05 ? t('reached!') : t(S.targetW > bw.w ? '{0} to gain' : '{0} to lose', fmtNum(Math.abs(S.targetW - bw.w)) + ' ' + S.unit)}</div>}
-        </> : <div className="muted small">{t("No entries yet — log your weight to start the curve. It's also asked before every workout.")}</div>}
-      </div>
-      <Button size="sm" variant="tinted" icon="plus" onClick={ev => { ev.stopPropagation(); bwSheet() }}>{t('Log')}</Button>
-    </div>
+  let kind, mood = 'open', title, sub = [], foot
+  if (running) {
+    kind = kindOfWorkout(S.active, S); title = S.active.name
+    const all = S.active.entries.flatMap(e => e.sets)
+    sub = [t('{0} sets', all.filter(s => s.done).length + '/' + all.length)]
+    foot = start(t('Resume'), () => nav('/workout'))
+  } else if (w) {
+    kind = kindOfWorkout(w, S); mood = 'cheer'; title = w.name
+    const min = Math.round((w.end - w.start) / 60000), n = setsDone(w)
+    sub = [...(min > 0 ? [min + ' ' + t('min')] : []), t(n === 1 ? '{0} set' : '{0} sets', n)]
+    foot = <><button className="note" onClick={() => nav('/history/' + w.id)}>{w.vol > 0 ? t('Done. {0} lifted', fmtNum(Math.round(w.vol)) + ' ' + S.unit) : t('Done')}<Icon name="chevronRight" /></button>
+      {now && <button className="rbtn" aria-label={t('Start workout')} onClick={() => nav('/workout')}><Icon name="plus" /></button>}</>
+  } else if (r) {
+    kind = kindOf(r); title = r.name
+    // how long this one took you lately
+    const took = S.workouts.filter(x => x.routineId === r.id && x.end - x.start >= 60000).slice(-5).map(x => (x.end - x.start) / 60000).sort((a, b) => a - b)
+    sub = [exCount(r.ex.length), ...(took.length ? [t('about {0} min', Math.max(5, Math.round(took[took.length >> 1] / 5) * 5))] : [])]
+    foot = now && r.ex.length ? <>{start(t('Start workout'), () => startFlow(r.id))}{change}</>
+      : <><span className="note">{now ? t('No exercises yet') : iso < today ? t('Missed') : t('Planned for {0}', t(DAYN[new Date(iso + 'T12:00:00').getDay()]))}</span>{change}</>
+  } else {
+    mood = 'rest'; title = (S.offDays || []).includes(iso) ? t('Day off') : t('Rest day')
+    let next = null
+    for (let i = 1; i <= 7 && !next; i++) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + i); const x = effectiveRoutine(S, isoOf(d)); if (x) next = [x, d] }
+    kind = next ? kindOf(next[0]) : 'pull'
+    if (next) sub = [t('Next: {0}', next[0].name), t(DAYN[next[1].getDay()])]
+    foot = <>{now ? start(t('Train anyway'), () => nav('/workout')) : <span className="note" />}{change}</>
+  }
+  return <section className={'hero' + (mood === 'rest' ? ' off' : ' k-' + kind)}>
+    <div className="txt"><h2 style={{ fontSize: fitTitle(title, 176, 54, 3) }}>{title}</h2><p>{sub.map((x, i) => <span key={i}>{x}</span>)}</p></div>
+    <Buddy kind={kind} mood={mood} />
+    <div className="foot">{foot}</div>
+  </section>
+}
+
+function NoPlan() {
+  const nav = useNavigate()
+  return <div className="col firstrun">
+    <div className="hdr" style={{ marginTop: 0 }}><h1>{t('Let’s make a plan')}</h1><button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button></div>
+    <PregLine ask />
+    <section className="hero full k-push">
+      <Buddy kind="push" />
+      <p>{t('Three days a week is a solid start. You can change everything later.')}</p>
+      <div className="stack"><Button variant="primary" onClick={loadStarterPlan}>{t('Use Push / Pull / Legs')}</Button><Button className="glass" onClick={() => nav('/plan')}>{t('Build my own')}</Button>
+        <Button className="ghost" onClick={() => startFlow(null)}>{t('Just start a workout')}</Button></div>
+    </section>
   </div>
 }

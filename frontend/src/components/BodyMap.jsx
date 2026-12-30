@@ -26,7 +26,7 @@ function useBodyPaths() {
   return paths
 }
 
-function View({ view, levels, onMuscle, selected }) {
+function View({ view, levels, colors, onMuscle, selected }) {
   return (
     <svg className="bm-v" viewBox={view.vb} role="img">
       {INERT.map(slug => (view.p[slug] || []).map((d, i) =>
@@ -36,6 +36,7 @@ function View({ view, levels, onMuscle, selected }) {
           key={slug + i}
           className={'bm-m l' + (levels[slug] || 0) + (selected === slug ? ' sel' : '')}
           d={d}
+          style={colors?.[slug] && { fill: colors[slug] }}
           onClick={onMuscle ? () => onMuscle(slug) : undefined}
         >
           <title>{t(MUSCLE_NAME[slug])}</title>
@@ -48,16 +49,17 @@ function View({ view, levels, onMuscle, selected }) {
  * <BodyMap load={{ chest: 12, … }} body="male" />
  * `load` is effective sets per muscle (see lib/muscles.js); shading is relative to
  * the hardest-worked muscle in that same load, so it always reads as a balance.
+ * `colors` ({ chest: 'var(--push)' }) fills muscles flat instead.
  */
-export default function BodyMap({ load = {}, body = 'male', onMuscle, selected, className = '' }) {
+export default function BodyMap({ load = {}, colors, body = 'male', onMuscle, selected, className = '' }) {
   const paths = useBodyPaths()
   const levels = levelsOf(load)
   const g = paths && (paths[body] || paths.male)
   return (
     <div className={'bodymap ' + className}>
       {g ? <>
-        <View view={g.front} levels={levels} onMuscle={onMuscle} selected={selected} />
-        <View view={g.back} levels={levels} onMuscle={onMuscle} selected={selected} />
+        <View view={g.front} levels={levels} colors={colors} onMuscle={onMuscle} selected={selected} />
+        <View view={g.back} levels={levels} colors={colors} onMuscle={onMuscle} selected={selected} />
       </> : <div className="bm-ph" aria-hidden="true" />}
     </div>
   )

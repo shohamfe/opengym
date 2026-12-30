@@ -1,11 +1,26 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useUI } from '../store/useUI.js'
+
+// A closed sheet is gone from the state at once, so what slides out is a copy of what it looked like.
+function leave(el) {
+  const ghost = el.cloneNode(true), top = el.querySelector('.sheet')?.scrollTop
+  queueMicrotask(() => {
+    if (el.isConnected) return   // StrictMode's rehearsal, not a real close
+    ghost.className = 'mghost'; ghost.inert = true
+    document.body.append(ghost)
+    if (top) ghost.querySelector('.sheet').scrollTop = top
+    requestAnimationFrame(() => requestAnimationFrame(() => ghost.classList.add('out')))
+    setTimeout(() => ghost.remove(), 300)
+  })
+}
 
 // One bottom sheet (or centered dialog) with swipe-to-dismiss.
 function Sheet({ sheet }) {
   const { closeSheet } = useUI.getState()
   const ref = useRef(null)
+  const root = useRef(null)
   const drag = useRef({ startY: null, delta: 0 })
+  useLayoutEffect(() => () => leave(root.current), [])
 
   const onTouchStart = e => {
     const el = ref.current
@@ -31,7 +46,7 @@ function Sheet({ sheet }) {
     const el = ref.current, d = drag.current
     if (d.startY === null) return
     el.style.transition = 'transform .2s'
-    if (d.delta > 90) { el.style.transform = 'translateY(110%)'; setTimeout(dismiss, 180) }
+    if (d.delta > 90) { el.style.transform = 'translateY(calc(100% + 16px))'; setTimeout(dismiss, 180) }
     else el.style.transform = ''
     d.startY = null
   }
@@ -48,14 +63,17 @@ function Sheet({ sheet }) {
   const dismiss = () => { close(); sheet.onDismiss && sheet.onDismiss() }
   if (sheet.kind === 'center') {
     return (
-      <div>
+      <div ref={root}>
         <div className="mback" onClick={dismiss} />
         <div className="center" role="dialog" aria-modal="true" aria-label={sheet.label}>{sheet.render(close)}</div>
       </div>
     )
   }
+  if (sheet.kind === 'full') {
+    return <div ref={root}><div className="fullscreen" role="dialog" aria-modal="true" aria-label={sheet.label}>{sheet.render(close)}</div></div>
+  }
   return (
-    <div>
+    <div ref={root}>
       <div className="mback" onClick={dismiss} />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={sheet.label} ref={ref} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="grab" />

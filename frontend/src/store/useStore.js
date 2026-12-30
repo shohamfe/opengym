@@ -11,7 +11,7 @@ import { migrateSide } from '../lib/history.js'
 const KEY = 'gym_state_v1'
 export const DEF = {
   unit: 'kg', restSec: 90, sound: true, keepAwake: true, lang: 'en',
-  theme: 'dark', accent: 'lime', body: 'male', targetW: null, weekStart: 1,
+  theme: 'dark', body: 'male', targetW: null, weekStart: 1,
   bodyweight: [], routines: [], week: {}, dayPlan: {},
   exWeights: {}, workouts: [], active: null, customEx: [], machines: {}, gifSize: 'full', seenTechHint: false,
   // effort: which per-set effort scale is logged — 'none' | 'rir' | 'rpe'. null, not 'none', so

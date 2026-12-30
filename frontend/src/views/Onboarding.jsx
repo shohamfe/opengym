@@ -10,6 +10,7 @@ import { convertState } from '../lib/units.js'
 import { dueRange, dueValid, dueFromWeeks, weeksOf, cmToFtIn, ftInToCm, nameFromEmail } from '../lib/profile.js'
 import { WeightInput, loadStarterPlan, loadPregnancyStarter, openPlanFile } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
+import Buddy from '../components/Buddy.jsx'
 import { TRI } from '../components/Pregnancy.jsx'
 import { Section, Row, Segmented, Switch, Button, TextField, Stepper, NumberField } from '../components/ui.jsx'
 
@@ -46,11 +47,11 @@ export function PregFields({ p, onChange }) {
   return <>
     <Section footer={ok ? t('Week {0} · {1}', Math.max(0, wk), t(TRI[wk < 14 ? 1 : wk < 28 ? 2 : 3])) : null}>
       {byWeeks
-        ? <Row icon="calendar" iconTint="var(--pink)" title={t('Weeks pregnant')}>
+        ? <Row icon="calendar" title={t('Weeks pregnant')}>
             <Stepper value={ok ? Math.max(0, Math.min(42, wk)) : 20} decimal={false}
               onChange={w => onChange({ due: dueFromWeeks(w) })} />
           </Row>
-        : <Row icon="calendar" iconTint="var(--pink)" title={t('Due date')}>
+        : <Row icon="calendar" title={t('Due date')}>
             <input type="date" className="timef" min={min} max={max} value={p.due || ''}
               aria-label={t('Due date')} onChange={e => onChange({ due: e.target.value })} />
           </Row>}
@@ -62,7 +63,7 @@ export function PregFields({ p, onChange }) {
     {CLEAR_NOTE[p.clear] && <p className="sect-f" style={{ marginTop: -16, marginBottom: 16 }}>{t(CLEAR_NOTE[p.clear])}</p>}
     <p className="sect-f" style={{ marginTop: -8, marginBottom: 16 }}>{t('If your provider told you not to exercise, follow that. Everyday activity like walking is usually fine.')}</p>
     <Section footer={t('Optional.')}>
-      <Row icon="heart" iconTint="var(--pink)" title={t('Twins or more')}>
+      <Row icon="heart" title={t('Twins or more')}>
         <Switch checked={!!p.twins} onChange={v => onChange({ twins: v })} />
       </Row>
     </Section>
@@ -130,7 +131,7 @@ export default function Onboarding() {
   const bw = lastBW(S)
   const wShown = d.weight ?? (bw && d.unit === S.unit ? bw.w : d.unit === 'lb' ? 155 : 70)
 
-  return <div className="narrow onb">
+  return <div className="onb">
     <div className="hdr onb-hdr">
       {i > 0 ? <button className="iconbtn" onClick={() => setI(i - 1)} aria-label={t('Back')}><Icon name="chevronLeft" /></button> : <span className="onb-sp" />}
       <div className="onb-dots" role="img" aria-label={t('Step {0} of {1}', i + 1, steps.length)}>
@@ -140,8 +141,9 @@ export default function Onboarding() {
     </div>
 
     {step === 'name' && <>
+      <Buddy kind="pull" size={150} style={{ margin: '0 auto 8px' }} />
       <h1 className="onb-h">{t('What should we call you?')}</h1>
-      <div className="onb-sub">{t('Shown on Home.')}</div>
+      <div style={{ height: 20 }} />
       <TextField placeholder={t('Your name')} maxLength={40} autoFocus autoCapitalize="words" autoComplete="given-name"
         value={d.name} onChange={e => set({ name: e.target.value })} onKeyDown={e => { if (e.key === 'Enter') next() }} />
     </>}
@@ -159,14 +161,14 @@ export default function Onboarding() {
       <Choice value={d.pregAns} onChange={v => set({ pregAns: v })} options={[
         { value: 'yes', label: t('Yes') }, { value: 'no', label: t('No') }, { value: 'na', label: t('Prefer not to say') }]} />
       {d.pregAns === 'yes' && <PregFields p={d.preg} onChange={patch => set({ preg: { ...d.preg, ...patch } })} />}
-      <div className="dim small" style={{ marginTop: 8, lineHeight: 1.45 }}>{t('openGym isn’t medical advice.')} {t('Your data is stored on openGym’s server; the app’s admin can technically see it.')}</div>
+      <div className="dim small" style={{ marginTop: 8, lineHeight: 1.45, textAlign: 'center' }}>{t('openGym isn’t medical advice.')} {t('Your data is stored on openGym’s server; the app’s admin can technically see it.')}</div>
     </>}
 
     {step === 'body' && <>
       <h1 className="onb-h">{t('Your body')}</h1>
       <div className="onb-sub">{t('Optional. Helps track progress and plan starting weights.')}</div>
       <Section>
-        <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>
+        <Row icon="scale" title={t('Weight unit')}>
           <Segmented className="seg-inline" options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]}
             value={d.unit} onChange={v => set({ unit: v, weight: null })} />
         </Row>
@@ -176,7 +178,7 @@ export default function Onboarding() {
         <WeightInput value={wShown} setValue={v => set({ weight: v })} unit={d.unit} />
       </div>
       <Section title={t('Height')}>
-        <Row icon="target" iconTint="var(--purple)" title={t('Height')}>
+        <Row icon="target" title={t('Height')}>
           <HeightInput cm={d.heightCm} unit={d.unit} onChange={v => set({ heightCm: v })} />
         </Row>
       </Section>
@@ -185,6 +187,7 @@ export default function Onboarding() {
     </>}
 
     {step === 'done' && <>
+      <Buddy kind="legs" mood="cheer" size={210} style={{ margin: '0 auto 8px' }} />
       <h1 className="onb-h">{t('You’re set, {0}', d.name.trim())}</h1>
       {existing ? <>
         <div className="onb-sub">{t('Your plan and workouts are all still here.')}</div>
@@ -193,10 +196,10 @@ export default function Onboarding() {
         <div className="onb-sub">{t('How do you want to start?')}</div>
         <Section>
           {pregnant
-            ? <Row icon="sparkles" iconTint="var(--acc)" title={t('Pregnancy starter plan')} subtitle={t('2 days, full body, good picks')} accessory="chevron" onClick={() => finish(loadPregnancyStarter)} />
-            : <Row icon="sparkles" iconTint="var(--acc)" title={t('Starter plan')} subtitle={t('Push / Pull / Legs, 3 days')} accessory="chevron" onClick={() => finish(loadStarterPlan)} />}
-          <Row icon="upload" iconTint="var(--blue)" title={t('Import a plan')} subtitle={t('A plan file someone shared with you')} accessory="chevron" onClick={() => fileRef.current.click()} />
-          <Row icon="plus" iconTint="var(--grey)" title={t('Start empty')} accessory="chevron" onClick={() => finish()} />
+            ? <Row icon="sparkles" title={t('Pregnancy starter plan')} accessory="chevron" onClick={() => finish(loadPregnancyStarter)} />
+            : <Row icon="sparkles" title={t('Starter plan')} value={t('Push / Pull / Legs')} accessory="chevron" onClick={() => finish(loadStarterPlan)} />}
+          <Row icon="upload" title={t('Import a plan')} accessory="chevron" onClick={() => fileRef.current.click()} />
+          <Row icon="plus" title={t('Start empty')} accessory="chevron" onClick={() => finish()} />
         </Section>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden
           onChange={ev => { const f = ev.target.files[0]; ev.target.value = ''; if (f) finish(() => openPlanFile(f)) }} />

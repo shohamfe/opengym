@@ -6,8 +6,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { oauthDetails, oauthDecide, signedInEmail } from '../lib/supabaseSync.js'
 import { t } from '../lib/i18n.js'
-import { EmailSignInSheet } from './Login.jsx'
-import Icon from '../components/Icon.jsx'
+import { EmailSignInSheet, Welcome } from './Login.jsx'
 import { Button } from '../components/ui.jsx'
 
 const hostOf = u => { try { return new URL(u).host } catch { return '' } }
@@ -34,41 +33,25 @@ export default function Consent() {
     catch { setBusy(false); setD('error') }
   }
 
-  const wrap = { display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '86vh', textAlign: 'center' }
-  const head = <div style={{ fontSize: 48, display: 'flex', justifyContent: 'center', color: 'var(--acc)', marginBottom: 8 }}><Icon name="dumbbell" /></div>
-
-  let body
-  if (!id || d === 'error') body = <>
-    <h1 style={{ fontSize: 24 }}>{t('This sign-in link expired')}</h1>
-    <div className="muted" style={{ marginTop: 8 }}>{t('Go back to your AI app and try connecting again.')}</div>
-  </>
-  else if (!ready && !user) body = null
-  else if (!user) body = <>
-    <h1 style={{ fontSize: 24 }}>{t('Connect an AI app')}</h1>
-    <div className="muted" style={{ margin: '8px 0 22px' }}>{t('Sign in to your openGym account first.')}</div>
-    <Button variant="primary" icon="person" onClick={() => useUI.getState().openSheet(close => <EmailSignInSheet close={close} />)}>{t('Sign in with email')}</Button>
-  </>
-  else if (!d) body = <div className="muted">{t('Loading…')}</div>
-  else body = <>
-    <h1 style={{ fontSize: 24 }}>{t('{0} wants to use your openGym account', d.client?.name || t('An AI app'))}</h1>
-    <div className="card" style={{ textAlign: 'left', margin: '18px 0' }}>
-      <div style={{ fontWeight: 600, marginBottom: 6 }}>{t('It will be able to:')}</div>
-      <ul style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>
-        <li>{t('see your profile (including pregnancy info), routines and workouts')}</li>
-        <li>{t('create, change and delete routines')}</li>
-      </ul>
-      <div className="muted small" style={{ marginTop: 8 }}>{t('It can’t change your password or delete your account.')}</div>
-    </div>
-    <div className="dim small" style={{ marginBottom: 16 }}>
-      {t('Signed in as {0}', d.user?.email || signedInEmail() || user.name)}
-      {hostOf(d.redirect_uri) && <><br />{t('Returns you to {0}', hostOf(d.redirect_uri))}</>}
-    </div>
-    <Button variant="primary" onClick={() => decide(true)} disabled={busy}>{t('Allow')}</Button>
-    <div style={{ height: 10 }} />
-    <Button onClick={() => decide(false)} disabled={busy}>{t('Deny')}</Button>
-    <div style={{ height: 6 }} />
-    <Button variant="ghost" size="sm" disabled={busy} onClick={() => signOut().catch(() => useUI.getState().toast(t('Couldn’t sync, so you’re still signed in. Nothing was deleted.')))}>{t('Not you? Sign out')}</Button>
-  </>
-
-  return <div id="app"><div className="narrow" style={wrap}>{head}{body}</div></div>
+  let top, foot
+  if (!id || d === 'error') top = <><h1>{t('This sign-in link expired')}</h1><p>{t('Go back to your AI app and try connecting again.')}</p></>
+  else if (!ready && !user) top = null
+  else if (!user) {
+    top = <><h1>{t('Connect an AI app')}</h1><p>{t('Sign in to your openGym account first.')}</p></>
+    foot = <Button variant="primary" onClick={() => useUI.getState().openSheet(close => <EmailSignInSheet close={close} />)}>{t('Sign in with email')}</Button>
+  }
+  else if (!d) top = <p role="status">{t('Loading…')}</p>
+  else {
+    top = <><h1>{t('{0} wants to use your openGym account', d.client?.name || t('An AI app'))}</h1>
+      <div className="can"><b>{t('It will be able to:')}</b>
+        <ul><li>{t('see your profile (including pregnancy info), routines and workouts')}</li><li>{t('create, change and delete routines')}</li></ul>
+        <span>{t('It can’t change your password or delete your account.')}</span></div></>
+    foot = <>
+      <Button variant="primary" onClick={() => decide(true)} disabled={busy}>{t('Allow')}</Button>
+      <Button className="glass" onClick={() => decide(false)} disabled={busy}>{t('Deny')}</Button>
+      <Button variant="ghost" disabled={busy} onClick={() => signOut().catch(() => useUI.getState().toast(t('Couldn’t sync, so you’re still signed in. Nothing was deleted.')))}>{t('Not you? Sign out')}</Button>
+      <p className="small" style={{ margin: '0 auto' }}>{t('Signed in as {0}', d.user?.email || signedInEmail() || user.name)}
+        {hostOf(d.redirect_uri) && <><br />{t('Returns you to {0}', hostOf(d.redirect_uri))}</>}</p></>
+  }
+  return <div id="app"><div className="consent"><Welcome><div>{top}</div><div className="stack">{foot}</div></Welcome></div></div>
 }

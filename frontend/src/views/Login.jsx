@@ -7,7 +7,7 @@ import { hasData } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { useState, useRef, useEffect } from 'react'
-import Icon from '../components/Icon.jsx'
+import Buddy from '../components/Buddy.jsx'
 import { Button } from '../components/ui.jsx'
 
 function RegisterSheet({ close }) {
@@ -31,15 +31,10 @@ function RegisterSheet({ close }) {
   }
   return <>
     <h3>{t('Create your profile')}</h3>
-    <div className="muted small" style={{ marginBottom: 14 }}>{t('Pick a name, then confirm with {0}. The passkey is saved in your device — no password needed.', BIO)}</div>
-    <input ref={ref} className="input" placeholder={t('Your name')} maxLength={40} value={name} onChange={e => setName(e.target.value)} />
-    {inviteOnly && <>
-      <div style={{ height: 10 }} />
-      <input className="input" placeholder={t('Invite code')} maxLength={40} value={code}
-        onChange={e => setCode(e.target.value.toUpperCase())} style={{ letterSpacing: '.14em', fontWeight: 600, textAlign: 'center' }} />
-      <div className="dim small" style={{ marginTop: 6 }}>{t('This app is invite-only — enter the code you were given.')}</div>
-    </>}
-    <div style={{ height: 12 }} />
+    <p className="muted shead">{t('Pick a name, then confirm with {0}. The passkey is saved in your device — no password needed.', BIO)}</p>
+    <div className="fields"><input ref={ref} className="input" placeholder={t('Your name')} maxLength={40} value={name} onChange={e => setName(e.target.value)} />
+    {inviteOnly && <input className="input" placeholder={t('Invite code')} maxLength={40} value={code}
+      onChange={e => setCode(e.target.value.toUpperCase())} style={{ letterSpacing: '.14em', textAlign: 'center' }} />}</div>
     <Button variant="primary" onClick={go}>{t('Create passkey')}</Button>
   </>
 }
@@ -82,30 +77,27 @@ export function EmailSignInSheet({ close, start = 'in' }) {
     }
   }
   const enter = e => e.key === 'Enter' && go()
-  const codeField = <><input ref={mode === 'join' ? ref : null} className="input" {...CODE_INPUT} placeholder={mode === 'join' ? t('Invite code') : t('Reset code')}
-    value={code} onChange={e => setCode(fmtCode(e.target.value))} onKeyDown={enter} /><div style={{ height: 10 }} /></>
+  const codeField = <input ref={mode === 'join' ? ref : null} className="input" {...CODE_INPUT} placeholder={mode === 'join' ? t('Invite code') : t('Reset code')}
+    value={code} onChange={e => setCode(fmtCode(e.target.value))} onKeyDown={enter} />
   return <>
     <h3>{mode === 'join' ? t('Join openGym') : mode === 'reset' ? t('Reset your password') : t('Sign in')}</h3>
-    {mode !== 'in' && <div className="muted small" style={{ marginBottom: 14 }}>
+    {mode !== 'in' && <p className="muted shead">
       {mode === 'join' ? t('Enter the code Shoham sent you, then choose your email and a password.') : t('Ask Shoham for a reset code. It works once, for one hour.')}
-    </div>}
+    </p>}
+    <div className="fields">
     {mode === 'join' && codeField}
     <input ref={mode === 'join' ? null : ref} className="input" type="email" inputMode="email" autoComplete="username" autoCapitalize="none"
       placeholder={t('Email address')} value={email} onChange={e => setEmail(e.target.value)} onKeyDown={enter} />
-    <div style={{ height: 10 }} />
     {mode === 'reset' && codeField}
     <input className="input" type="password" autoComplete={fresh ? 'new-password' : 'current-password'}
-      placeholder={fresh ? t('New password') : t('Password')} value={pw} onChange={e => setPw(e.target.value)} onKeyDown={enter} />
-    {mode === 'join' && <><div style={{ height: 10 }} />
-      <input className="input" type="password" autoComplete="new-password" placeholder={t('Repeat password')}
-        value={pw2} onChange={e => setPw2(e.target.value)} onKeyDown={enter} /></>}
-    {fresh && <div className="dim small" style={{ marginTop: 6, textAlign: 'left' }}>{t('At least 10 characters.')}</div>}
-    <div style={{ height: 12 }} />
+      placeholder={fresh ? t('New password, at least 10 characters') : t('Password')} value={pw} onChange={e => setPw(e.target.value)} onKeyDown={enter} />
+    {mode === 'join' && <input className="input" type="password" autoComplete="new-password" placeholder={t('Repeat password')}
+        value={pw2} onChange={e => setPw2(e.target.value)} onKeyDown={enter} />}
+    </div>
     <Button variant="primary" onClick={go} disabled={busy}>
       {mode === 'join' ? (busy ? t('Creating…') : t('Create account')) : busy ? t('Checking…') : mode === 'reset' ? t('Set password and sign in') : t('Sign in')}
     </Button>
-    <div style={{ height: 6 }} />
-    <Button variant="ghost" size="sm" onClick={() => setMode(mode === 'in' ? 'reset' : 'in')} disabled={busy}>
+    <Button variant="ghost" onClick={() => setMode(mode === 'in' ? 'reset' : 'in')} disabled={busy}>
       {mode === 'in' ? t('Forgot password?') : mode === 'join' ? t('I already have an account') : t('I already have a password')}
     </Button>
   </>
@@ -118,46 +110,28 @@ export default function Login() {
     try { const u = await passkeyLogin(); setUser(u); await pullState(); useUI.getState().toast(t('Welcome back, {0}', u.name)) }
     catch (e) { if (e.name !== 'NotAllowedError' && e.name !== 'AbortError') useUI.getState().toast(e.message || t('Sign-in failed')) }
   }
-  const head = <>
-    <div style={{ fontSize: 54, display: 'flex', justifyContent: 'center', color: 'var(--acc)' }}><Icon name="dumbbell" /></div>
-    <h1 style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-.028em', margin: '10px 0 4px' }}>openGym</h1>
-  </>
-  const wrap = { display: 'flex', flexDirection: 'column', justifyContent: 'center', minHeight: '78vh', textAlign: 'center' }
-
-  // Demo build: no backend to sign in against — the only way in is the local guest profile.
-  if (DEMO) return (
-    <div className="narrow" style={wrap}>
-      {head}
-      <div className="muted" style={{ marginBottom: 30 }}>{t('Live demo — everything stays in this browser.')}</div>
-      <Button variant="primary" icon="sparkles" onClick={() => setGuest(true)}>{t('Start the demo')}</Button>
-      <div className="card small muted" style={{ textAlign: 'left', marginTop: 16 }}>
-        {t('This demo runs entirely in your browser on example data — nothing is sent anywhere. Passkey sign-in and sync across your devices come with the openGym server, which you get by self-hosting it.')}
-      </div>
-      <div className="dim small" style={{ marginTop: 22, lineHeight: 1.6 }}>
-        <a href={REPO} target="_blank" rel="noopener">{t('Self-host it in a minute →')}</a>
-      </div>
+  return <Welcome>
+    <div><h1>openGym</h1><p>{DEMO ? t('Live demo — everything stays in this browser.') : t('Your workouts. Your weights. Your profile.')}</p></div>
+    <div className="stack">
+      {/* Demo build: no backend to sign in against, the only way in is the local guest profile. */}
+      {DEMO ? <Button variant="primary" onClick={() => setGuest(true)}>{t('Start the demo')}</Button>
+        : SUPABASE ? <>
+          <Button variant="primary" onClick={() => useUI.getState().openSheet(close => <EmailSignInSheet close={close} />)}>{t('Sign in')}</Button>
+          <Button className="glass" onClick={() => useUI.getState().openSheet(close => <EmailSignInSheet close={close} start="join" />)}>{t('I have an invite code')}</Button>
+        </> : webauthnOK() ? <>
+          <Button variant="primary" onClick={signIn}>{t('Sign in with passkey')}</Button>
+          <Button className="glass" onClick={() => useUI.getState().openSheet(close => <RegisterSheet close={close} />)}>{t('Create new profile')}</Button>
+        </> : <p>{t("This browser doesn't support passkeys — you can still use openGym locally on this device.")}</p>}
+      {!DEMO && guest && <Button variant="ghost" onClick={() => setGuest(true)}>{t('Continue without account')}</Button>}
+      <p className="small" style={{ margin: '4px auto 0' }}>{DEMO ? <a href={REPO} target="_blank" rel="noopener">{t('Self-host it in a minute →')}</a>
+        : SUPABASE ? t('openGym is invite-only. Ask Shoham for a code.') : t('Passkeys use {0} — no passwords.', BIO)}</p>
     </div>
-  )
-
-  return (
-    <div className="narrow" style={wrap}>
-      {head}
-      <div className="muted" style={{ marginBottom: 34 }}>{t('Your workouts. Your weights. Your profile.')}</div>
-      {SUPABASE ? <>
-        <Button variant="primary" icon="person" onClick={() => useUI.getState().openSheet(close => <EmailSignInSheet close={close} />)}>{t('Sign in')}</Button>
-        <div style={{ height: 10 }} />
-        <Button icon="key" onClick={() => useUI.getState().openSheet(close => <EmailSignInSheet close={close} start="join" />)}>{t('I have an invite code')}</Button>
-        <div style={{ height: 10 }} />
-      </> : webauthnOK() ? <>
-        <Button variant="primary" icon="person" onClick={signIn}>{t('Sign in with passkey')}</Button>
-        <div style={{ height: 10 }} />
-        <Button icon="sparkles" onClick={() => useUI.getState().openSheet(close => <RegisterSheet close={close} />)}>{t('Create new profile')}</Button>
-        <div style={{ height: 10 }} />
-      </> : <div className="card small muted" style={{ textAlign: 'left' }}>{t("This browser doesn't support passkeys — you can still use openGym locally on this device.")}</div>}
-      {guest && <Button variant="ghost" className="dim" onClick={() => setGuest(true)}>{t('Continue without account')}</Button>}
-      {SUPABASE
-        ? <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>{t('openGym is invite-only. Ask Shoham for a code.')}{guest && <><br />{t('Without an account, data stays on this phone.')}</>}</div>
-        : <div className="dim small" style={{ marginTop: 26, lineHeight: 1.5 }}>{t('Passkeys use {0} — no passwords.', BIO)}<br />{t('Each profile keeps its own plan, workouts & body weight.')}</div>}
-    </div>
-  )
+  </Welcome>
 }
+
+// The coloured full-screen page before you are in: the three characters and a way forward.
+export const Welcome = ({ children: [top, foot] }) => <div className="welcome k-pull">
+  {top}
+  <div className="trio" aria-hidden="true"><Buddy kind="push" /><Buddy kind="legs" /><Buddy kind="pull" /></div>
+  {foot}
+</div>

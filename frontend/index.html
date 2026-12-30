@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <title>openGym</title>
 <meta name="description" content="Personal gym & body weight tracker">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#100e15">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -14,7 +14,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-180.png">
 <!-- paint the app background before the JS bundle loads (no white flash on launch) -->
-<style>html{background:#000}html[data-theme="light"]{background:#f2f2f7}</style>
+<style>html{background:#100e15}html[data-theme="light"]{background:#f3f3f7}</style>
 <script>try{if(JSON.parse(localStorage.getItem('gym_state_v1')).theme==='light')document.documentElement.dataset.theme='light'}catch(e){}</script>
 <!-- iOS Home Screen launch images (iOS ignores the manifest for this) -->
 <link rel="apple-touch-startup-image" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" href="splash/splash-750x1334.png">
@@ -38,7 +38,7 @@
 #boot.out{opacity:0}#boot.out svg{animation:none;transform:scale(1.25)}
 /* the iOS splash is always black, so light theme starts there and shades over */
 html[data-theme="light"] #boot{animation:boot-light .6s ease forwards}
-@keyframes boot-light{to{background:#f2f2f7;color:#248a3d}}
+@keyframes boot-light{to{background:#f3f3f7;color:#17141f}}
 @keyframes boot-rep{0%,100%{transform:none}45%,55%{transform:translateY(-12%)}}
 @keyframes boot-lag{0%,100%{transform:none}50%{transform:translateY(3%)}}
 @media (prefers-reduced-motion:reduce){#boot svg,#boot .o{animation:none}}

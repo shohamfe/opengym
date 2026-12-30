@@ -42,7 +42,7 @@ function installBanner() {
     {/* iPhone has no install API: its button opens the guide to Safari's own Share → Add to Home Screen */}
     <button className="ib-btn" onClick={install}>{deferred ? t('Install') : t('Show me')}</button>
     <button className="ib-x" aria-label={t('Close')} onClick={close}><Icon name="xmark" /></button>
-  </div>, { id: 'install', duration: Infinity, onDismiss: () => snooze('install') })
+  </div>, { id: 'install', position: 'bottom-center', duration: Infinity, onDismiss: () => snooze('install') })
 }
 
 function pushPrompt(user) {

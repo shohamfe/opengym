@@ -10,7 +10,7 @@ import { confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Section, Row, Button } from '../components/ui.jsx'
 
-const Steps = ({ items }) => <div className="card"><ol style={{ margin: 0, paddingLeft: 20, lineHeight: 1.6 }}>{items.map(s => <li key={s} style={{ marginBottom: 4 }}>{s}</li>)}</ol></div>
+const Steps = ({ items }) => <ol className="steps-list" style={{ padding: '14px 12px' }}>{items.map(s => <li key={s}>{s}</li>)}</ol>
 
 function Grants() {
   const toast = useUI(s => s.toast)
@@ -24,9 +24,9 @@ function Grants() {
   })
   return <Section title={t('Connected AI apps')}>
     {list === null ? <Row title={t('Loading…')} />
-      : list === 'error' ? <Row icon="lock" iconTint="var(--grey)" title={t('Couldn’t load connected apps.')} />
-      : !list.length ? <Row icon="sparkles" iconTint="var(--grey)" title={t('No AI apps connected.')} />
-      : list.map(g => <Row key={g.client?.id} icon="sparkles" iconTint="var(--indigo)" title={g.client?.name || g.client?.id}
+      : list === 'error' ? <Row icon="lock" title={t('Couldn’t load connected apps.')} />
+      : !list.length ? <Row icon="sparkles" title={t('No AI apps connected.')} />
+      : list.map(g => <Row key={g.client?.id} icon="sparkles" title={g.client?.name || g.client?.id}
           subtitle={g.granted_at ? t('Connected {0}', new Date(g.granted_at).toLocaleDateString()) : null}>
           <Button size="sm" variant="tinted" onClick={() => revoke(g)}>{t('Disconnect')}</Button>
         </Row>)}
@@ -38,16 +38,15 @@ export default function ConnectAI() {
   const toast = useUI(s => s.toast)
   const copy = () => navigator.clipboard?.writeText(MCP_URL).then(() => toast(t('Link copied')), () => toast(MCP_URL))
   const ready = SUPABASE && user
-  return <div className="narrow">
-    <div className="hdr wv-hdr" style={{ marginBottom: 6 }}><button className="iconbtn" onClick={() => back('/settings')} aria-label={t('Settings')}><Icon name="chevronLeft" /></button>
-      <h1 style={{ flex: 1 }}>{t('Connect your AI')}</h1></div>
-    <div className="hdr-sub">{t('Let Claude or ChatGPT read your plan and build routines for you.')}</div>
+  return <div className="col">
+    <div className="hdr" style={{ justifyContent: 'flex-start', marginTop: 0 }}><button className="iconbtn" onClick={() => back('/settings')} aria-label={t('Settings')}><Icon name="chevronLeft" /></button>
+      <h1>{t('Connect your AI')}</h1></div>
 
-    {!ready ? <Section><Row icon="lock" iconTint="var(--grey)" title={t('Sign in with email to connect an AI app.')} /></Section> : <>
+    {!ready ? <Section><Row icon="lock" title={t('Sign in with email to connect an AI app.')} /></Section> : <>
       <Section title={t('Your connector link')} footer={t('Works with the free Claude plan. ChatGPT needs a paid plan and only works on chatgpt.com on a computer. Any other AI: use Copy prompt.')}>
         {/* the link gets the full row width (it wrapped 4 lines beside the button at 320px) */}
-        <Row icon="link" iconTint="var(--acc)" title={<span style={{ wordBreak: 'break-all', fontFamily: 'ui-monospace, monospace', fontSize: 13 }}>{MCP_URL}</span>} />
-        <Row icon="clipboard" iconTint="var(--blue)" title={<span className="accent">{t('Copy link')}</span>} onClick={copy} />
+        <Row icon="link" title={<span style={{ wordBreak: 'break-all', fontSize: 15 }}>{MCP_URL}</span>} />
+        <Row icon="clipboard" title={t('Copy link')} onClick={copy} />
       </Section>
 
       <Section title={t('Claude (free plan works)')} footer={t('The free plan allows one custom connector. If yours is taken, remove the other one first.')}>

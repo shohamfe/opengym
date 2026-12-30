@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { fmtVol, isoOf, todayISO, MONTHS, startOfWeek, weekOrder } from '../lib/format.js'
+import { fmtVol, isoOf, todayISO, MONTHS, startOfWeek } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 
 // GitHub-style activity heatmap, shaded by time trained per day.
@@ -45,12 +45,9 @@ export default function Heatmap({ S, onDay }) {
 
   return <>
     <div className="hm-wrap" ref={wrapRef}>
-      <div className="hm-months" style={{ marginLeft: 30 }}>{months}</div>
-      <div className="hm-body">
-        <div className="hm-days">{weekOrder(S.weekStart).map(d => <span key={d}>{d === 1 ? t('Mon') : d === 3 ? t('Wed') : d === 5 ? t('Fri') : ''}</span>)}</div>
-        <div className="hm-grid">{cols}</div>
-      </div>
+      <div className="hm-months">{months}</div>
+      <div className="hm-grid">{cols}</div>
     </div>
-    <div className="hm-legend">{t('Less time')} <div className="hm-c l0" /><div className="hm-c l1" /><div className="hm-c l2" /><div className="hm-c l3" /><div className="hm-c l4" /> {t('More time')}</div>
+    <div className="hm-legend">{t('Shorter')} <div className="hm-c l0" /><div className="hm-c l1" /><div className="hm-c l2" /><div className="hm-c l3" /><div className="hm-c l4" /> {t('Longer')}</div>
   </>
 }

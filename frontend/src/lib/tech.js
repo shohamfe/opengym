@@ -72,12 +72,12 @@ export const MYO_REPS = 12, MYO_MINI = 5, MYO_SEED = 3, MYO_MAX = 5
 export const maxParts = tech => (tech === 'myo' ? MYO_MAX : MAX_PARTS)
 export const myoW = (w, r, step) => (w > 0 && r < MYO_REPS ? snap(w * (30 + r) / 45, step) : w || 0)
 
-// Finish-time cleanup: strip unfilled parts (and the empty array) and the pre-conversion
-// weight/reps that undo needs, without touching other fields.
+// Finish-time cleanup: strip parts that are unfilled or were never ticked (and the empty array),
+// the tick itself, and the pre-conversion weight/reps that undo needs. Other fields stay.
 export function cleanSet(s) {
   if (!s.parts && !s.pre) return s
   const { parts, pre, ...rest } = s
-  const ps = partsOf(s)
+  const ps = partsOf(s).filter(p => p.done !== false).map(({ done, ...p }) => p)
   return ps.length ? { ...rest, parts: ps } : rest
 }
 
