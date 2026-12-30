@@ -6,7 +6,6 @@ import { EX3D } from '../lib/ex3d.js'
 import { bodyOf } from '../lib/profile.js'
 import { kindOf } from '../lib/kind.js'
 import Icon from './Icon.jsx'
-import Buddy from './Buddy.jsx'
 
 // Its own chunk (three.js), fetched the first time a 3D exercise is opened.
 const Media3D = lazy(() => import('./Media3D.jsx').catch(() => ({ default: NoMedia3D })))
@@ -44,19 +43,17 @@ export default function Media({ ex: base, stage, kind }) {
           mistakes={is3d ? d3[2] : null} onTap={toggle} onPlay={() => setPlaying(true)}
           onReady={() => setLoad3({ key: key3, ok: true })} onFail={() => setLoad3({ key: key3 })} />
       </Suspense>}
-      {d3 && <RepLoader kind={wears} on={loading} />}
+      {d3 && <Loader kind={wears} on={loading} />}
     </div>
   )
 }
-// While the figure loads, the workout's character does the reps. It stays a moment to fade out.
-function RepLoader({ kind, on }) {
+// A ring in the workout's colour while the figure loads. It stays a moment to fade out.
+function Loader({ kind, on }) {
   const [gone, setGone] = useState(false)
   useEffect(() => { if (on) return setGone(false); const tm = setTimeout(() => setGone(true), 250); return () => clearTimeout(tm) }, [on])
   if (!on && gone) return null
-  return <span className={'reps k-' + kind + (on ? '' : ' out')} role="status" aria-label={t('Loading…')}><span>
-    <Buddy kind={kind} mood="cheer" />
-    <svg viewBox="0 0 200 40" aria-hidden="true"><path d="M8 20h184" /><rect x="22" y="3" width="13" height="34" rx="5" /><rect x="165" y="3" width="13" height="34" rx="5" /><rect x="38" y="9" width="9" height="22" rx="4" /><rect x="153" y="9" width="9" height="22" rx="4" /></svg>
-  </span></span>
+  return <span className={'ring k-' + kind + (on ? '' : ' out')} role="status" aria-label={t('Loading…')}>
+    <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="26" /><circle className="arc" cx="32" cy="32" r="26" pathLength="100" /></svg></span>
 }
 // deeper than the workout colours: they have to read on white, under the figure's lighting
 const FIG = { pull: 0x6d49ff, push: 0xff8a00, legs: 0x0fae74 }

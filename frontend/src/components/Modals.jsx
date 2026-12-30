@@ -66,7 +66,7 @@ function Sheet({ sheet }) {
   if (sheet.kind === 'center') {
     return (
       <div ref={root}>
-        <div className="mback" onClick={dismiss} />
+        <div className="mback" onClick={dismiss} /><i className="edge dim" />
         <div className="center" role="dialog" aria-modal="true" aria-label={sheet.label}>{sheet.render(close)}</div>
       </div>
     )
@@ -76,7 +76,7 @@ function Sheet({ sheet }) {
   }
   return (
     <div ref={root}>
-      <div className="mback" onClick={dismiss} />
+      <div className="mback" onClick={dismiss} /><i className="edge dim" />
       <div className="sheet" role="dialog" aria-modal="true" aria-label={sheet.label} ref={ref} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
         <div className="grab" />
         {sheet.render(close)}
