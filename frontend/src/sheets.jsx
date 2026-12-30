@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI, armStale, cancelStale } from './store/useUI.js'
-import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, isUnilateralEx, allExercises, searchExercises, equipmentOf } from './lib/exercises.js'
+import { EXDB, EXIDX, BODYPARTS, isCardio, isBodyweightEq, isUnilateralEx, allExercises, searchExercises, machineNo, equipmentOf } from './lib/exercises.js'
 import { fmtDate, fmtNum, fmtVol, fmtDur, durPart, todayISO, uid, exCount, DAYN, DAYS, MONTHS_LONG, ACCENTS, weekOrder } from './lib/format.js'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, setsDoneActive, lastBW, supersetUnits, unitOf, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, isBw, isPerSide, sideReps, swapConfig } from './lib/history.js'
 import { isWork, cleanSet } from './lib/tech.js'
@@ -315,8 +315,8 @@ function ExerciseDetail({ ex, close }) {
     </div>
     <div className="sect-b" style={{ marginBottom: 10 }}>
       <Row title={t('Machine number')} subtitle={t('The number on it in your gym. Search for it to find this exercise.')}>
-        <NumberField nullable decimal={false} maxLength={4} className="input" placeholder="–" aria-label={t('Machine number')} value={st.machines?.[ex.id]}
-          onChange={v => update(s => { s.machines ||= {}; if (v) s.machines[ex.id] = v; else delete s.machines[ex.id] })} style={{ width: 76, textAlign: 'center' }} />
+        <input maxLength={8} autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} className="input" placeholder="–" aria-label={t('Machine number')} value={st.machines?.[ex.id] ?? ''}
+          onChange={e => { const v = machineNo(e.target.value); update(s => { s.machines ||= {}; if (v) s.machines[ex.id] = v; else delete s.machines[ex.id] }) }} style={{ width: 96, flex: 'none', textAlign: 'center' }} />
       </Row>
     </div>
     {labelOf(ex.id, st) && <>

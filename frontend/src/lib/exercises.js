@@ -47,13 +47,16 @@ export function registerCustom(list) {
 // Full searchable catalogue — customs first so your own exercises are easy to find.
 export const allExercises = st => [...(st.customEx || []), ...EXDB]
 
-// Text search over a list of exercises. A number (12 or #12) also finds the exercises on that
+// How a machine is labelled in the gym: "12", "12A". Typed loosely ("#12 a"), kept as one form.
+export const machineNo = v => String(v ?? '').replace(/[\s#]/g, '').toUpperCase()
+
+// Text search over a list of exercises. A number (12, #12, 12A) also finds the exercises on that
 // machine in the user's gym (S.machines: exercise id -> number), and puts them first.
 export function searchExercises(list, q, machines) {
   const ql = q.toLowerCase().trim()
   if (!ql) return list
-  const no = +ql.replace(/^#/, '')
-  const onMachine = no ? list.filter(e => machines?.[e.id] === no) : []
+  const no = machineNo(q)
+  const onMachine = no ? list.filter(e => machineNo(machines?.[e.id]) === no) : []
   return [...onMachine, ...list.filter(e => !onMachine.includes(e) &&
     (e.n.toLowerCase().includes(ql) || e.tg.includes(ql) || e.eq.includes(ql) || (e.desc || '').toLowerCase().includes(ql)))]
 }
