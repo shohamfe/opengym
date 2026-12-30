@@ -1,8 +1,13 @@
-import { useState } from 'react'
+import { lazy, Suspense, useState } from 'react'
 import { imgSrc, gifSrc, mediaOf } from '../lib/exercises.js'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
+import { EX3D } from '../lib/ex3d.js'
+import { bodyOf } from '../lib/profile.js'
 import Icon from './Icon.jsx'
+
+// Its own chunk (three.js), fetched the first time a 3D exercise is opened.
+const Media3D = lazy(() => import('./Media3D.jsx').catch(() => ({ default: () => null })))
 
 // Big autoplaying animation; tap toggles to the still frame. `compact` shrinks it (superset cards).
 // Custom exercises have no media — the animation stays blank by design (issue #11).
@@ -12,16 +17,25 @@ import Icon from './Icon.jsx'
 export default function Media({ ex: base, id, compact, minimizable }) {
   const ex = mediaOf(base, useStore(s => s.S))
   const [playing, setPlaying] = useState(true)
+  const [ready, setReady] = useState(null)   // the 3D figure on screen, once it has loaded
+  const sex = useStore(s => bodyOf(s.S))
   // big by default (it's how you check form); Minimize shrinks it to a thumbnail beside the name
   const media = useStore(s => s.S.mediaSize) || 'full'
   const update = useStore(s => s.update)
   if (!ex.gif && !ex.wg) return null
+  const d3 = EX3D[base.id]
+  const key3 = d3 && d3[0] + sex
+  const is3d = !!d3 && ready === key3
   const mini = minimizable && media === 'thumb'
   const toggleSize = e => { e.stopPropagation(); update(s => { s.mediaSize = mini ? 'full' : 'thumb' }) }
   return (
-    <div className={'exmedia' + (ex.wg ? ' wg' : '') + (compact ? ' compact' : '') + (mini ? ' mini' : '')} id={id} onClick={mini ? toggleSize : () => setPlaying(p => !p)}
+    <div className={'exmedia' + (ex.wg ? ' wg' : '') + (is3d ? ' is3d' : '') + (compact ? ' compact' : '') + (mini ? ' mini' : '')} id={id} onClick={mini ? toggleSize : is3d ? undefined : () => setPlaying(p => !p)}
       role={mini ? 'button' : undefined} aria-label={mini ? t('Expand') : undefined}>
-      {ex.wg ? <WgFrames ex={ex} playing={playing && !mini} /> : <img decoding="async" src={playing ? gifSrc(ex) : imgSrc(ex)} alt={ex.n} />}
+      {!is3d && (ex.wg ? <WgFrames ex={ex} playing={playing && !mini} /> : <img decoding="async" src={playing ? gifSrc(ex) : imgSrc(ex)} alt={ex.n} />)}
+      {d3 && <Suspense fallback={null}>
+        <Media3D key={key3} clip={d3[0]} shares={d3[1]} sex={sex} playing={playing} label={ex.n}
+          onTap={() => setPlaying(p => !p)} onReady={() => setReady(key3)} />
+      </Suspense>}
       {minimizable && !mini && (
         <button className="giftoggle" onClick={toggleSize}>
           <Icon name={mini ? 'expand' : 'minimize'} />{mini ? t('Expand') : t('Minimize')}
