@@ -926,4 +926,6 @@ export default {
   'Saved in your history and stats, but it won\'t change your next targets.': 'Se guarda en tu historial y estadísticas, pero no cambia tus próximos objetivos.',
   'Rotate routines': 'Rotar rutinas',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': '¿Te saltaste un día? Tus días de entreno siguen igual, pero cada uno toma la rutina siguiente a la última que hiciste.',
+  'Common mistakes': 'Errores comunes',
+  'Correct form': 'Técnica correcta'
 }

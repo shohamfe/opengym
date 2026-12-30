@@ -926,4 +926,6 @@ export default {
   'Saved in your history and stats, but it won\'t change your next targets.': '기록과 통계에는 저장되지만 다음 목표는 바뀌지 않아요.',
   'Rotate routines': '루틴 순환',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': '하루 빠졌나요? 운동하는 요일은 그대로지만, 매번 마지막으로 한 루틴의 다음 루틴이 배정돼요.',
+  'Common mistakes': '흔한 실수',
+  'Correct form': '올바른 자세'
 }

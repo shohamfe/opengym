@@ -926,4 +926,6 @@ export default {
   'Saved in your history and stats, but it won\'t change your next targets.': 'इतिहास और आँकड़ों में सेव होगा, पर अगले लक्ष्य नहीं बदलेगा।',
   'Rotate routines': 'रूटीन बारी-बारी से',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': 'कोई दिन छूट गया? ट्रेनिंग के दिन वही रहेंगे, पर हर दिन पिछली की हुई रूटीन के बाद वाली रूटीन मिलेगी।',
+  'Common mistakes': 'आम गलतियाँ',
+  'Correct form': 'सही तरीका'
 }

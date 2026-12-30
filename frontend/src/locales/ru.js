@@ -926,4 +926,6 @@ export default {
   'Saved in your history and stats, but it won\'t change your next targets.': 'Сохранится в истории и статистике, но не изменит следующие цели.',
   'Rotate routines': 'Чередовать программы',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': 'Пропустили день? Дни тренировок остаются прежними, но каждый получает программу после последней выполненной.',
+  'Common mistakes': 'Частые ошибки',
+  'Correct form': 'Правильная техника'
 }

@@ -926,4 +926,6 @@ export default {
   'Saved in your history and stats, but it won\'t change your next targets.': 'Geçmişe ve istatistiklere kaydedilir ama sonraki hedefleri değiştirmez.',
   'Rotate routines': 'Rutinleri döndür',
   'Missed a day? Your training days stay the same, but each one gets the routine after the last one you did.': 'Bir gün mü kaçırdın? Antrenman günlerin aynı kalır ama her biri en son yaptığın rutinden sonrakini alır.',
+  'Common mistakes': 'Sık yapılan hatalar',
+  'Correct form': 'Doğru form'
 }
