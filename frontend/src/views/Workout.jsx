@@ -10,7 +10,7 @@ import confetti from 'canvas-confetti'
 import setDoneSnd from '../assets/sounds/set-done.mp3'
 import exDoneSnd from '../assets/sounds/exercise-done.mp3'
 import { t } from '../lib/i18n.js'
-import Media from '../components/Media.jsx'
+import Media, { MachineNo } from '../components/Media.jsx'
 import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import { Button, Check, NumberField, Switch, Stepper } from '../components/ui.jsx'
@@ -278,6 +278,7 @@ function ExerciseBlock({ entryIdx, compact, hint, onToggle, onField, onPart, onA
     </div>
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', marginBottom: 8 }}>
       <PgBadge id={entry.id} button />
+      <MachineNo id={entry.id} />
       {cardio && <span className="tag acc"><Icon name="figureRun" />{t('Cardio')}</span>}
       {/* You log the total; this is the split, so the set in front of you is unambiguous
           without the rep count having to mean two different things (issue #31). */}

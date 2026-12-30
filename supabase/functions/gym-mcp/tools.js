@@ -25,6 +25,9 @@ function lev(a, b) {
 }
 const jac = (a, b) => { const A = new Set(a.split(' ')), B = new Set(b.split(' ')); let n = 0; A.forEach(x => { if (B.has(x)) n++ }); return n / (A.size + B.size - n || 1) }
 
+// Same as machineNo in frontend/src/lib/exercises.js.
+const machineNo = v => String(v ?? '').replace(/[\s#]/g, '').toUpperCase()
+
 // Built-ins plus the user's own custom exercises.
 const lookup = (S, id) => {
   if (BUILTIN.has(id)) return BUILTIN.get(id)
@@ -35,6 +38,7 @@ const lookup = (S, id) => {
 const PL = { rec: 'recommended', caution: 'caution', avoid: 'avoid' }
 function exOut(S, e, now) {
   const o = { id: e.id, name: shown(e.n), equipment: e.eq, target: e.tg }
+  if (S.machines?.[e.id]) o.machine = machineNo(S.machines[e.id])
   if (pregOf(S, now)) o.label = PL[labelOf(e.id, S, now)] || 'ok'
   return o
 }
@@ -51,6 +55,7 @@ function strict(obj, spec, where) {
 const int = (lo, hi) => (v, w) => { if (!Number.isInteger(v) || v < lo || v > hi) fail(`${w} must be a whole number ${lo}-${hi}`) }
 const num = (lo, hi) => (v, w) => { if (typeof v !== 'number' || !isFinite(v) || v < lo || v > hi) fail(`${w} must be a number ${lo}-${hi}`) }
 const str = (lo, hi) => (v, w) => { if (typeof v !== 'string' || v.trim().length < lo || v.length > hi) fail(`${w} must be text of ${lo}-${hi} characters`) }
+const MACHINE = (v, w) => { str(1, 8)(v, w); if (!machineNo(v)) fail(`${w} must have a number or letter`) }
 const bool = (v, w) => { if (typeof v !== 'boolean') fail(`${w} must be true or false`) }
 const oneOf = (...xs) => (v, w) => { if (!xs.includes(v)) fail(`${w} must be one of ${xs.join(', ')}`) }
 const strList = (v, w) => { if (!Array.isArray(v) || v.some(x => typeof x !== 'string')) fail(`${w} must be a list of strings`) }
@@ -77,6 +82,7 @@ export function search(S, a = {}, now = Date.now()) {
   const rows = []
   for (const e of all) {
     if (FEMALE.test(e.n)) continue                          // shown through its male twin
+    if (a.machine && machineNo(S.machines?.[e.id]) !== machineNo(a.machine)) continue
     if (tq && !norm(e.tg + ' ' + e.bp).includes(tq)) continue
     if (eqs && !eqs.includes(e.eq)) continue
     const lab = preg ? labelOf(e.id, S, now) : null
@@ -200,6 +206,7 @@ export const TOOLS = [
       target: { type: 'string', description: 'Muscle or body part, e.g. glutes, lats, chest, cardio' },
       equipment: { type: 'array', items: { type: 'string' }, description: 'e.g. ["dumbbell","body weight","cable","band","barbell","kettlebell","leverage machine"]' },
       ids: { type: 'array', items: { type: 'string' }, description: 'Look up exactly these ids' },
+      machine: { type: 'string', maxLength: 8, description: "The number on the machine in the user's gym, letters allowed, e.g. \"12\" or \"12A\". Can match several exercises (ask which one) or none (ask which exercise it is, then save it with set_machine_numbers)" },
       pregnancy_safe: { type: 'boolean', description: 'Default true when pregnant: leave out avoid exercises' },
       limit: { type: 'integer', minimum: 1, maximum: 25, default: 10 } } } },
   { name: 'get_routines', title: 'Get routines', annotations: RO, inputSchema: noArgs,
@@ -223,7 +230,7 @@ export const TOOLS = [
     description: 'Delete a routine. Logged workouts keep their history; days scheduled to it become rest days. Confirm with the user first.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['routine_id'], properties: { routine_id: { type: 'string' } } } },
   { name: 'log_workout', title: 'Log workout', annotations: W,
-    description: `Save a finished workout to the user's history, e.g. one done with a trainer. ${IDS} Weight is in the user's unit; for machines or dumbbells loaded per hand, give the weight of one side. Mark drop sets, myo-reps, rest-pause, warm-ups, failure and back-off sets with tech; a drop set is ONE set with its drops in parts.`,
+    description: `Save a finished workout to the user's history, e.g. one done with a trainer. ${IDS} If the user names a machine by its number, find the exercise with search_exercises machine. Weight is in the user's unit; for machines or dumbbells loaded per hand, give the weight of one side. Mark drop sets, myo-reps, rest-pause, warm-ups, failure and back-off sets with tech; a drop set is ONE set with its drops in parts.`,
     inputSchema: { type: 'object', additionalProperties: false, required: ['entries'], properties: {
       date: { type: 'string', description: 'YYYY-MM-DD, default today' }, name: { type: 'string', maxLength: 40, description: 'e.g. "Trainer session"' },
       entries: { type: 'array', minItems: 1, maxItems: 30, items: { type: 'object', additionalProperties: false, required: ['id', 'sets'], properties: {
@@ -234,6 +241,11 @@ export const TOOLS = [
           parts: { type: 'array', minItems: 1, maxItems: 6, description: 'Only with drop, myo or rp: the drops / mini-sets after the main set, in order. E.g. drop set 35x6 then 20x4 then 10x8 = one set {weight 35, reps 6, tech "drop", parts [{weight 20, reps 4}, {weight 10, reps 8}]}.',
             items: { type: 'object', additionalProperties: false, required: ['reps'], properties: { reps: { type: 'integer', minimum: 1, maximum: 100 }, weight: { type: 'number', minimum: 0, maximum: 1000 } } } },
           partials: { type: 'integer', minimum: 1, maximum: 50, description: 'Partial reps after the full reps' } } } } } } } } } },
+  { name: 'set_machine_numbers', title: 'Set machine numbers', annotations: W,
+    description: `Save which numbered machine in the user's gym an exercise is done on, so they can say "machine 12". One machine can serve several exercises. ${IDS}`,
+    inputSchema: { type: 'object', additionalProperties: false, required: ['machines'], properties: {
+      machines: { type: 'array', minItems: 1, maxItems: 100, items: { type: 'object', additionalProperties: false, required: ['id', 'machine'], properties: {
+        id: { type: 'string', description: 'Exercise id from search_exercises' }, machine: { type: ['string', 'null'], maxLength: 8, description: 'The number, e.g. "12" or "12A", or null to remove it' } } } } } } },
   { name: 'delete_workout', title: 'Delete workout', annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
     description: 'Delete a logged workout from history, e.g. to fix a wrong log (then log it again with log_workout). Get the id from get_recent_workouts. Confirm with the user first.',
     inputSchema: { type: 'object', additionalProperties: false, required: ['workout_id'], properties: { workout_id: { type: 'string' } } } }
@@ -265,7 +277,7 @@ const H = {
   },
 
   async search_exercises(ctx, a) {
-    strict(a, { query: str(0, 100), target: str(0, 40), equipment: strList, ids: strList, pregnancy_safe: bool, limit: int(1, 25) }, 'arguments')
+    strict(a, { query: str(0, 100), target: str(0, 40), equipment: strList, ids: strList, machine: MACHINE, pregnancy_safe: bool, limit: int(1, 25) }, 'arguments')
     const { S, now } = await read(ctx)
     return search(S, a, now)
   },
@@ -347,6 +359,23 @@ const H = {
       Object.keys(S.week).forEach(k => { if (S.week[k] === r.id) delete S.week[k] })
       Object.keys(S.dayPlan).forEach(k => { if (S.dayPlan[k] === r.id) delete S.dayPlan[k] })
       return { write: true, out: { status: 'deleted', name: r.name } }
+    })
+  },
+
+  async set_machine_numbers(ctx, a) {
+    strict(a, { machines: (v, w) => {
+      if (!Array.isArray(v) || v.length < 1 || v.length > 100) fail(`${w} must list 1-100 exercises`)
+      v.forEach((m, i) => {
+        strict(m, { id: str(1, 40), machine: (n, nw) => { if (n !== null) MACHINE(n, nw) } }, `${w}[${i}]`)
+        if (m.id === undefined || m.machine === undefined) fail(`${w}[${i}] needs id and machine`)
+      })
+    } }, 'arguments')
+    if (!a.machines) fail('machines is required')
+    return change(ctx, (S, now) => {
+      checkIds(S, a.machines)
+      S.machines ||= {}
+      a.machines.forEach(m => { if (m.machine !== null) S.machines[m.id] = machineNo(m.machine); else delete S.machines[m.id] })
+      return { write: true, out: { exercises: a.machines.map(m => exOut(S, lookup(S, m.id), now)) } }
     })
   },
 
