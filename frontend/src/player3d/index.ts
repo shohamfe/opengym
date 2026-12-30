@@ -58,6 +58,8 @@ export class ExercisePlayer {
   private readonly camera = new THREE.PerspectiveCamera(FOV, 1, 0.1, 200)
   private readonly controls: OrbitControls
   private readonly size: ResizeObserver
+  /** Below 1 the figure takes more of a narrow canvas: clips leave air at their sides. */
+  fill = 1
   private readonly paint = {
     tint: { value: new THREE.Color() },
     bias: { value: 0 },
@@ -414,8 +416,8 @@ export class ExercisePlayer {
     else this.last = 0
   }
 
-  private view({ center, from, height, width }: Framing): View {
-    const tall = Math.max(height, width / this.camera.aspect)
+  private view({ center, from, height, width }: Framing, fill = 1): View {
+    const tall = Math.max(height, (width * fill) / this.camera.aspect)
     return {
       target: new THREE.Vector3(...center),
       from: new THREE.Vector3(...from).normalize(),
@@ -444,7 +446,7 @@ export class ExercisePlayer {
     this.camera.updateProjectionMatrix()
     const header = this.loaded?.skin.clip.header
     if (header) {
-      this.home = this.view(header.camera)
+      this.home = this.view(header.camera, this.fill)
       const guide = this.mistake && header.guides?.[this.mistake.id]
       this.move = null
       this.look(guide ? this.view(guide) : this.home)

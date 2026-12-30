@@ -4,6 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { kindOfWorkout } from '../lib/kind.js'
 import { clock, useElapsed } from '../lib/clock.js'
+import { foldNav } from '../lib/nav.js'
 import { t } from '../lib/i18n.js'
 import Icon from './Icon.jsx'
 import Buddy from './Buddy.jsx'
@@ -27,7 +28,7 @@ export default function TabBar() {
   }, [i < 0, running])
 
   return <>
-    {running && <Resume A={active} onClick={() => nav('/workout')} />}
+    {running && <Resume A={active} onClick={() => foldNav('/workout')} />}
     {i >= 0 && <nav id="tabbar" aria-label={t('Main')}>
       <div className="ind" style={{ '--i': i }} />
       {TABS.map(([k, icon, label], j) => <button key={k} className={i === j ? 'on' : ''} aria-current={i === j ? 'page' : undefined} onClick={() => nav('/' + k)}>

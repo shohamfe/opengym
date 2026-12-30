@@ -123,8 +123,7 @@ export default function Login() {
           <Button className="glass" onClick={() => useUI.getState().openSheet(close => <RegisterSheet close={close} />)}>{t('Create new profile')}</Button>
         </> : <p>{t("This browser doesn't support passkeys — you can still use openGym locally on this device.")}</p>}
       {!DEMO && guest && <Button variant="ghost" onClick={() => setGuest(true)}>{t('Continue without account')}</Button>}
-      <p className="small" style={{ margin: '4px auto 0' }}>{DEMO ? <a href={REPO} target="_blank" rel="noopener">{t('Self-host it in a minute →')}</a>
-        : SUPABASE ? t('openGym is invite-only. Ask Shoham for a code.') : t('Passkeys use {0} — no passwords.', BIO)}</p>
+      {!SUPABASE && <p className="small" style={{ margin: '4px auto 0' }}>{DEMO ? <a href={REPO} target="_blank" rel="noopener">{t('Self-host it in a minute →')}</a> : t('Passkeys use {0} — no passwords.', BIO)}</p>}
     </div>
   </Welcome>
 }

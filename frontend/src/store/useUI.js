@@ -1,3 +1,4 @@
+import { createElement } from 'react'
 import { create } from 'zustand'
 import { toast as sonner } from 'sonner'
 import { uid } from '../lib/format.js'
@@ -5,6 +6,8 @@ import { beep, vibrate } from '../lib/sound.js'
 import { api } from '../lib/api.js'
 import { t } from '../lib/i18n.js'
 import { useStore, DEF } from './useStore.js'
+import { kindOfWorkout } from '../lib/kind.js'
+import Buddy from '../components/Buddy.jsx'
 import { say } from '../lib/voice.js'
 
 // Fire-and-forget: lets the server push a "rest over" alert if this tab gets suspended
@@ -27,6 +30,12 @@ export const cancelStale = () => { if (useStore.getState().user) return post('/a
 // Both server alerts, e.g. when the error screen throws the running workout away.
 export const cancelPushes = () => Promise.all([cancelPushRestTimer(), cancelStale()])
 
+// In the workout's colour, with its character.
+const restOver = () => {
+  const { S } = useStore.getState(), kind = S.active ? kindOfWorkout(S.active, S) : 'pull'
+  useUI.getState().toast(t('Rest over — next set!'), { className: 'k-' + kind, icon: createElement(Buddy, { kind, mood: 'mini', size: 40 }) })
+}
+
 let timerInt = null
 let timerTick = null
 let workInt = null
@@ -48,7 +57,7 @@ export const useUI = create((set, get) => ({
   closeSheet(id) { set(s => ({ sheets: s.sheets.filter(x => x.id !== id) })) },
   closeAll() { set({ sheets: [] }) },
 
-  toast(msg) { sonner(msg) },
+  toast(msg, opts) { sonner(msg, opts) },
 
   // next: what the voice reads out as the rest starts ("Rest 1:30. Next: …")
   startRest(sec, next) {
@@ -66,7 +75,7 @@ export const useUI = create((set, get) => ({
       if (left <= 0) {
         beep(snd, 880, 0.15); beep(snd, 880, 0.15, 0.25); beep(snd, 1320, 0.4, 0.5)
         say(t('Go!'))
-        vibrate([200, 100, 200]); get().toast(t('Rest over — next set!'))
+        vibrate([200, 100, 200]); restOver()
         // iOS keeps a locked Home Screen app running: cancelling here would kill the push it needs
         get().stopRest(document.visibilityState === 'hidden'); return
       }

@@ -9,7 +9,8 @@ import { play, vibrate } from '../lib/sound.js'
 import setDoneSnd from '../assets/sounds/set-done.mp3'
 import exDoneSnd from '../assets/sounds/exercise-done.mp3'
 import { t } from '../lib/i18n.js'
-import Media, { Thumb } from '../components/Media.jsx'
+import { foldNav } from '../lib/nav.js'
+import Media, { Thumb, preload3D } from '../components/Media.jsx'
 import { startFlow, exercisePicker, exConfigSheet, exerciseDetailSheet, finishWorkout, confirmSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
 import Buddy from '../components/Buddy.jsx'
@@ -249,7 +250,7 @@ function SetPanel({ e, idx, kind, step, setSel, onField, onTick, onTimed, next }
     </> : <>
       <div className="bigs">{fields(e, s, S).map(c => <Big key={c.f} c={c} value={s[c.f]} onChange={v => onField(me, c.f, v)} />)}</div>
       <div className="kitbox">{done && asksEffort(S, e, e.sets[me.i]) ? <Effort idx={idx} i={me.i} />
-        : reps && <Kit ex={exOr(e.id)} w={s.w} unit={S.unit} perSide={isPerSide(cfg)} step={stepOf(e, S.unit)} top={best} />}</div>
+        : reps && fields(e, s, S).length > 1 && <Kit ex={exOr(e.id)} w={s.w || 0} unit={S.unit} perSide={isPerSide(cfg)} top={best} />}</div>
       <div className="row" style={{ gap: 8 }}>
         {done ? <><Button variant="primary" onClick={() => setSel(null)}>{t('Save')}</Button>
           <button className="rbtn" aria-label={t('Mark as not done')} onClick={() => onTick(me, false)}><Icon name="reset" /></button></>
@@ -338,7 +339,6 @@ function MenuSheet({ e, idx, start, name, act, close }) {
 
 /* ---------- active workout ---------- */
 function ActiveWorkout() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const { startRest, stopRest } = useUI.getState()
@@ -352,6 +352,9 @@ function ActiveWorkout() {
   const [asks, setAsks] = useState([])      // sets since the last rest that still want an effort
   const rested = useRef(true)
   useEffect(() => { setSel(null) }, [cur])
+  // the next exercise is fetched while you do this one, once its own figure is out of the way
+  const after = A.entries[cur + 1]?.id
+  useEffect(() => { const tm = setTimeout(() => preload3D(after, S), 1500); return () => clearTimeout(tm) }, [after])
   const step = !e ? null : sel && e.sets[sel.i] && (sel.j == null || e.sets[sel.i].parts?.[sel.j]) ? sel : openStep(e)
 
   const mutEntry = (idx, fn) => update(s => { fn(s.active.entries[idx]) }, true)
@@ -433,7 +436,7 @@ function ActiveWorkout() {
     s.active.entries.push({ id: ex.id, target: { ...cfg }, plan, sets: applyPrescription(buildSets(s, full), plan) })
     s.active.cur = s.active.entries.length - 1
   }) }, null, S.routines.find(r => r.id === A.routineId))) }
-  const discard = () => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { update(s => { s.active = null }); stopRest(); cancelStale(); nav('/home') } })
+  const discard = () => confirmSheet({ title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true, onConfirm: () => { update(s => { s.active = null }); stopRest(); cancelStale(); foldNav('/home') } })
   // Saved for next time on the routine, and on this session where the logged sets still fit.
   const settings = () => {
     const r = S.routines.find(x => x.id === A.routineId), at = r ? r.ex.findIndex(x => x.id === e.id) : -1
@@ -451,7 +454,7 @@ function ActiveWorkout() {
 
   const top = <div className="wk-top">
     {/* leaving is not discarding: the workout keeps running and a pill brings you back */}
-    <button aria-label={t('Back')} onClick={() => nav('/home')}><Icon name="chevronDown" /></button>
+    <button aria-label={t('Back')} onClick={() => foldNav('/home')}><Icon name="chevronDown" /></button>
     <button aria-label={t('More')} onClick={menu}><Icon name="more" /></button>
   </div>
   if (!e) return <div className={'wk k-' + kind}><div className="wk-none">{top}
@@ -463,6 +466,7 @@ function ActiveWorkout() {
   const s = upNext && (upNext.j == null ? e.sets[upNext.i] : e.sets[upNext.i].parts[upNext.j])
   const nextText = nx && t('Next: {0}', [nx.long, ...(modeFor(e) === 'reps' ? [(s.w > 0 ? fmtNum(s.w) + ' ' + S.unit + ' × ' : '') + s.r] : [stepText(e, upNext)])].join(', '))
   return <div className={'wk k-' + kind}>
+    <i className="edge" />
     <div className="wk-stage">
       <Media ex={ex} key={e.id} stage kind={kind} />
       {top}

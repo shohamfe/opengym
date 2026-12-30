@@ -132,7 +132,7 @@ export default function Settings() {
           value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
       </Row>
       <Row icon="bell" title={t('Sounds')}><Switch checked={!!S.sound} onChange={v => update(s => { s.sound = v })} /></Row>
-      {voiceSupported() && <Row icon="play" title={t('Workout voice')}>
+      {voiceSupported() && <Row icon="play" title={t('Read sets aloud')}>
         <Switch checked={!!S.voice} onChange={v => { update(s => { s.voice = v || undefined }); if (v) say(t('Voice on')) }} /></Row>}
       {wakeOK && <Row icon="sun" title={t('Keep screen awake')}><Switch checked={S.keepAwake !== false} onChange={v => update(s => { s.keepAwake = v })} /></Row>}
       {(user || MOBILE || SUPABASE) && <Row icon="flag" title={t('Notifications')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <NotificationsSheet />)} />}

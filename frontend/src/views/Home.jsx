@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { foldNav } from '../lib/nav.js'
 import { useStore } from '../store/useStore.js'
 import { effectiveRoutine, streakWeeks, lastBW, workoutVolume, setsDone } from '../lib/history.js'
 import { fmtNum, todayISO, isoOf, weekKey, startOfWeek, exCount, DAYN, DAYS } from '../lib/format.js'
@@ -129,7 +130,7 @@ function DayCard({ iso, w }) {
     kind = kindOfWorkout(S.active, S); title = S.active.name
     const all = S.active.entries.flatMap(e => e.sets)
     sub = [t('{0} sets', all.filter(s => s.done).length + '/' + all.length)]
-    foot = start(t('Resume'), () => nav('/workout'))
+    foot = start(t('Resume'), () => foldNav('/workout'))
   } else if (w) {
     kind = kindOfWorkout(w, S); mood = 'cheer'; title = w.name
     const min = Math.round((w.end - w.start) / 60000), n = setsDone(w)

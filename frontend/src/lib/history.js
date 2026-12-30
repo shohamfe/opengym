@@ -262,11 +262,11 @@ function rotationPick(S, iso) {
   return order[(order.indexOf(lastW.routineId) + 1 + k) % order.length]
 }
 // Plates on each side of a standard bar (20 kg / 45 lb), heaviest first. `rest` is what
-// no plate can make up. null when the weight is the bar or less.
+// no plate can make up; `bar` replaces the standard bar's weight. null when the weight is the bar or less.
 const PLATES = { kg: [25, 20, 15, 10, 5, 2.5, 1.25], lb: [45, 35, 25, 10, 5, 2.5] }
-export function platesPerSide(total, unit) {
+export function platesPerSide(total, unit, bar) {
   const lb = unit === 'lb'
-  let left = Math.round((total - (lb ? 45 : 20)) / 2 * 100) / 100
+  let left = Math.round((total - (bar ?? (lb ? 45 : 20))) / 2 * 100) / 100
   if (!(left > 0)) return null
   const plates = []
   for (const p of PLATES[lb ? 'lb' : 'kg']) while (left >= p) { plates.push(p); left = Math.round((left - p) * 100) / 100 }

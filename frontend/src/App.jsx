@@ -1,4 +1,4 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
@@ -37,9 +37,21 @@ function applyPrefs(theme) {
   if (meta) meta.content = de.dataset.theme === 'light' ? '#f3f3f7' : '#100e15'
 }
 
+// Deeper slides in from the right, back from the left, tabs cross-fade.
+const depth = p => /^\/(home|plan|stats|library|workout)$/.test(p) ? 0 : p.split('/').length
+function useMove(path) {
+  const last = useRef({ path, cls: 'vfade' })
+  if (last.current.path !== path) {
+    const d = depth(path) - depth(last.current.path)
+    last.current = { path, cls: d > 0 ? 'vsub' : d < 0 ? 'vback' : 'vfade' }
+  }
+  return last.current.cls
+}
+
 function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
+  const move = useMove(loc.pathname)
   const { S, user, ready, synced } = useStore()
   const isGuest = useStore(s => s.isGuest())
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
@@ -71,7 +83,7 @@ function Shell() {
     <>
       {/* keyed on the route: a view that throws is contained, and switching tabs
           re-mounts the boundary, so the tab bar is always a way out */}
-      <div id="app" className={/^\/(home|plan|stats|library|workout)$/.test(loc.pathname) ? 'vfade' : 'vsub'} key={loc.pathname}>
+      <div id="app" className={move} key={loc.pathname}>
         <ErrorBoundary>
           {!authed ? <Login /> : onboard ? <Onboarding /> : (
             <Routes>

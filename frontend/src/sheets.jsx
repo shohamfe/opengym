@@ -7,7 +7,7 @@ import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolu
 import { isWork, cleanSet } from './lib/tech.js'
 import { beep } from './lib/sound.js'
 import { t, instrFor, getLang, INSTR_LANGS } from './lib/i18n.js'
-import { nav } from './lib/nav.js'
+import { nav, foldNav } from './lib/nav.js'
 import { starterRoutines, pregnancyStarterRoutines } from './lib/starter.js'
 import { pregOf, labelOf, reasonOf, gentle } from './lib/pregnancy.js'
 import { PgBadge, pregnancySheet } from './components/Pregnancy.jsx'
@@ -840,7 +840,7 @@ export function beginWorkout(routineId, bw) {
   })
   useUI.getState().stopRest()
   armStale()
-  nav('/workout')
+  foldNav('/workout')
 }
 function FinishSummary({ w, prs, e1prs = [], close }) {
   const st = useStore(s => s.S)

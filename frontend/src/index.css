@@ -16,7 +16,7 @@
   /* the same in both themes: ink on the workout colours, and the colours themselves */
   --ink:#17141f;
   --push:#ffb340; --pull:#b7a3ff; --legs:#8be3b8; --sky:#8ccbff;
-  --gold:#ffc93c; --bad:#c4262b; --good:#17b07b; --hard:#ff9a1f; --restfill:#4b3c8f;
+  --gold:#ffc93c; --bad:#c4262b; --good:#17b07b; --hard:#ff9a1f; --restfill:#5d49b5;
   --blue:#2f7fd6; --green:#17b07b; --orange:#ff9a1f; --yellow:#ffc93c;
   --teal:#2fb3c4; --indigo:#5b4bd6; --pink:#ff5a8a; --purple:#7c5cff; --mint:#8be3b8; --brown:#ac8e68; --grey:#8e899c;
   --acc:#7c5cff; --on-acc:#fff; --on-orange:#17141f;
@@ -84,17 +84,25 @@
 /* ---------------------------------------------------------------- reset -- */
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{
-  font-size:16px;background:var(--bg);overscroll-behavior:none;overflow-x:clip;
+  font-size:16px;background:var(--page,var(--bg));overscroll-behavior:none;overflow-x:clip;
   -webkit-text-size-adjust:100%;
 }
 body{
-  background:var(--bg);color:var(--label);
+  background:var(--page,var(--bg));color:var(--label);
   font:500 16px/1.35 Figtree,system-ui,-apple-system,sans-serif;
   overscroll-behavior-y:none;overflow-x:clip;
   -webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;
   touch-action:manipulation;
   font-variant-numeric:tabular-nums;
 }
+/* Safari paints the strips behind its own bars from the page's background, or from an opaque fixed
+   element that touches that edge. So a full-screen colour is the page's colour (--page), and .edge
+   is a thin strip for a screen whose top or bottom differs from its page. */
+html:has(:is(.welcome,.fin,.wk-none).k-push){--page:var(--push)}
+html:has(:is(.welcome,.fin,.wk-none).k-pull){--page:var(--pull)}
+html:has(:is(.welcome,.fin,.wk-none).k-legs){--page:var(--legs)}
+html:has(.wk-none) .wk,html:has(.wk-none) .wk .edge{background:none}
+.edge{position:fixed;inset:0 0 auto;height:8px;background:#fff;pointer-events:none}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;letter-spacing:inherit}
 input,select,textarea{font:inherit;color:var(--label);letter-spacing:inherit}
 img{max-width:100%}
@@ -144,9 +152,21 @@ body.notabs{--toast-bottom:calc(24px + var(--sab))}
 body:has(.onb-foot){--toast-bottom:calc(112px + var(--sab))}   /* clear of the onboarding Continue */
 @keyframes fade{from{opacity:0}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes subout{from{opacity:0;transform:translateX(-28px)}}
 @keyframes subin{from{opacity:0;transform:translateX(28px)}}
 #app.vfade{animation:fade .16s ease}
 #app.vsub{animation:subin .32s var(--drawer)}
+#app.vback{animation:subout .32s var(--drawer)}
+/* lib/morph.js: one thing growing into another. Both pictures fill the moving box from its top. */
+html[data-vt] #app{animation:none}
+::view-transition-group(workout),::view-transition-group(fig){animation-duration:.46s;animation-timing-function:var(--drawer)}
+::view-transition-image-pair(workout),::view-transition-image-pair(fig){overflow:clip;border-radius:32px}
+::view-transition-old(workout),::view-transition-new(workout),::view-transition-old(fig),::view-transition-new(fig){width:100%;height:100%;object-fit:cover;object-position:50% 0;animation-duration:.3s}
+::view-transition-old(fig),::view-transition-new(fig){object-position:50% 50%}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.3s}
+::view-transition-new(workout):only-child{animation:pageup .46s var(--drawer)}
+::view-transition-old(workout):only-child{animation:pageup .4s var(--drawer) reverse}
+@keyframes pageup{from{transform:translateY(100%)}}
 
 .hdr{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 0 18px}
 .hdr h1{font-size:38px;overflow-wrap:anywhere;text-wrap:balance}
@@ -463,19 +483,33 @@ button.pgbtn::after{content:'';position:absolute;inset:-7px -4px}   /* 40px hit 
 .ex3d{position:absolute;inset:0;visibility:hidden}
 .ex3d canvas{width:100%;height:100%;display:block}
 .exmedia.is3d .ex3d{display:block;position:relative;visibility:visible;height:min(296px,40svh);animation:fade .3s ease}
-.ex3dload{position:absolute;inset:0;background:#edecf3;animation:sk 1.2s ease-in-out infinite alternate}
+.reps{position:absolute;inset:0;display:grid;place-items:center;background:#fff;animation:fade .2s ease .12s both}
+.reps.out{opacity:0;transition:opacity .25s ease;animation:none}
+.reps>span{position:relative;height:min(74%,190px);aspect-ratio:1}
+.reps .bd{width:100%;height:100%;transform-origin:50% 92%;animation:rep 1.1s cubic-bezier(.45,0,.3,1) infinite}
+.reps .bd .fig{animation:none}
+.reps svg{position:absolute;left:-20%;top:4%;width:140%;overflow:visible;fill:var(--ink);stroke:var(--ink);stroke-width:5;stroke-linecap:round;animation:repbar 1.1s cubic-bezier(.45,0,.3,1) infinite}
+.reps svg rect{fill:var(--c);stroke:none}
+@keyframes rep{0%,12%,100%{transform:scale(1.05,.86)}50%,62%{transform:none}}
+@keyframes repbar{0%,12%,100%{transform:translateY(34%)}50%,62%{transform:translateY(-13%)}}
 @keyframes sk{from{opacity:.45}}
 .sk{background:var(--sep);border-radius:var(--r-card);animation:sk 1.2s ease-in-out infinite alternate}
-.mispill{
-  position:absolute;right:12px;bottom:12px;z-index:2;height:44px;border-radius:22px;padding:0 16px 0 12px;
-  background:#efeef4;color:var(--ink);display:inline-flex;align-items:center;gap:6px;font-size:15px;font-weight:700;
-  transition:transform var(--fast) var(--ease);
-}
-.mispill:active{transform:scale(.95)}
-.mispill .icn{font-size:20px}
-.ex3dforms{--bleed:16px;margin-top:-2px;margin-bottom:12px}
-.ex3dforms .chip.on{background:var(--good);color:#fff}
-.ex3dforms .chip.bad.on{background:#e5383b;color:#fff}
+.figbtns{position:absolute;right:12px;bottom:12px;z-index:2;display:flex;gap:8px}
+.figbtns button{height:44px;min-width:44px;border-radius:22px;background:#efeef4;color:var(--ink);display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:15px;font-weight:700;transition:transform var(--fast) var(--ease)}
+.figbtns .wide{padding:0 16px 0 12px}
+.figbtns button:active{transform:scale(.95)}
+.figbtns .icn{font-size:20px}
+/* the figure on the whole screen */
+html:has(.big3d){--page:#fff;overflow:hidden}
+.big3d{position:fixed;inset:0;z-index:140;background:#fff;color:var(--ink);display:flex;flex-direction:column;padding:calc(var(--sat) + 12px) 16px calc(max(var(--sab),12px) + 12px);outline:none}
+.big3d h2{font-size:28px;font-weight:800;line-height:1.05;padding-left:6px;text-wrap:balance}
+.big3d .iconbtn{background:#efeef4;color:var(--ink)}
+.fig-in{flex:1;min-height:0;margin:0 -16px;overflow:hidden}
+.fig-in canvas{width:100%;height:100%;display:block}
+.forms{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.forms button{min-height:48px;padding:8px 18px;border-radius:24px;background:#efeef4;font-weight:700;display:inline-flex;align-items:center;gap:6px;transition:background var(--fast),color var(--fast)}
+.forms .on{background:#0b7a52;color:#fff}
+.forms .bad.on{background:#d92f33;color:#fff}
 /* Workout Guide line art: white figure on transparent, drawn to sit on a dark tile, inverted here
    to sit on white like everything else. Three frames loop at ~1 s each. */
 .exmedia.wg img{filter:invert(1)}
@@ -499,21 +533,25 @@ button.pgbtn::after{content:'';position:absolute;inset:-7px -4px}   /* 40px hit 
 /* ---------------------------------------------------------------- modal -- */
 #modal-root{position:fixed;inset:0;z-index:100;display:none}
 #modal-root.open{display:block}
-.mback{position:absolute;inset:0;background:rgba(16,14,21,.5);touch-action:none;overscroll-behavior:none;animation:fade .2s ease;transition:opacity .2s ease}
+.mback{position:absolute;inset:0;background:rgba(16,14,21,.5);touch-action:none;overscroll-behavior:none;animation:fade .42s var(--drawer)}
 .sheet{
-  --surface:var(--bg);--surface-2:var(--bg);--nest:var(--step);
-  position:absolute;left:8px;right:8px;bottom:8px;max-width:560px;margin-inline:auto;
-  background:var(--bg-el);border-radius:var(--r-xl);
-  padding:10px 16px calc(max(var(--sab) - 8px, 0px) + 16px);
+  --surface:var(--bg);--surface-2:var(--bg);--nest:var(--step);--foot:calc(max(var(--sab),6px) + 10px);
+  position:absolute;left:0;right:0;bottom:0;z-index:1;max-width:600px;margin-inline:auto;
+  background:var(--bg-el);border-radius:var(--r-xl) var(--r-xl) 0 0;
+  padding:10px 16px var(--foot);
   max-height:calc(100vh - var(--sat) - 40px);max-height:calc(100dvh - var(--sat) - 40px);
   overflow-y:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;
-  animation:sheetup .4s var(--drawer);transition:transform .22s var(--ease);
+  animation:sheetup .46s var(--drawer);transition:transform .3s var(--drawer);
   overscroll-behavior:contain;touch-action:pan-y;will-change:transform;
 }
 .sheet::-webkit-scrollbar{display:none}
+.sheet~.edge{inset:auto 0 0;height:24px;max-width:600px;margin-inline:auto;background:var(--bg-el);animation:sheetup .46s var(--drawer)}
+/* out: it picks up speed and is gone, so there is no jump at the start and no crawl at the end */
 .mghost{position:fixed;inset:0;z-index:99;pointer-events:none}
 .mghost *{animation:none!important}
-.out>.sheet{transform:translateY(calc(100% + 16px))!important}
+.mghost>:is(.sheet,.edge){transition:transform .3s cubic-bezier(.4,0,.85,.7)}
+.mghost>.mback{transition:opacity .3s ease-in-out}
+.out>:is(.sheet,.edge){transform:translateY(100%)!important}
 .out>.mback{opacity:0}
 .out>.center{opacity:0;transform:translate(-50%,-50%) scale(.96);transition:opacity .16s ease,transform .16s ease}
 /* rows lie straight on the sheet: a box in a box in a box is noise */
@@ -521,9 +559,9 @@ button.pgbtn::after{content:'';position:absolute;inset:-7px -4px}   /* 40px hit 
 .sheet .sect-t{padding-inline:8px}
 .sheet .card{border-radius:28px}
 /* primary action pinned to the sheet's bottom edge; negative margins cancel .sheet's padding */
-.sheet-foot{position:sticky;z-index:3;bottom:calc(-1 * (max(var(--sab) - 8px, 0px) + 16px));margin:12px -16px calc(-1 * (max(var(--sab) - 8px, 0px) + 16px));padding:12px 16px calc(max(var(--sab) - 8px, 0px) + 16px);background:var(--bg-el)}
+.sheet-foot{position:sticky;z-index:3;bottom:calc(-1*var(--foot));margin:12px -16px calc(-1*var(--foot));padding:12px 16px var(--foot);background:var(--bg-el)}
 .sheet .bm-v{max-height:min(30vh,250px)}
-@keyframes sheetup{from{transform:translateY(calc(100% + 16px))}}
+@keyframes sheetup{from{transform:translateY(100%)}}
 .sheet .grab{width:40px;height:5px;border-radius:3px;background:var(--sep);margin:0 auto 14px}
 .sheet h3{font-size:26px;font-weight:800;line-height:1.08;margin:0 8px 14px;overflow-wrap:anywhere}
 .center{
@@ -621,16 +659,17 @@ button.pgbtn::after{content:'';position:absolute;inset:-7px -4px}   /* 40px hit 
 /* --- toast (sonner) --- */
 /* selectors one attribute longer than sonner's own, so these win over its injected stylesheet */
 [data-sonner-toaster][data-sonner-theme]{
-  --normal-bg:var(--nav);--normal-text:#fff;--normal-border:transparent;
-  --border-radius:26px;font-family:inherit;
+  --normal-bg:var(--label);--normal-text:var(--bg);--normal-border:transparent;
+  --border-radius:28px;font-family:inherit;
 }
-[data-sonner-toaster] [data-sonner-toast][data-styled=true]{box-shadow:0 8px 24px rgba(23,20,31,.3);font-size:16px;padding:14px 20px}
-[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-title]{font-weight:700}
-[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-description]{color:rgba(255,255,255,.75);line-height:1.4}
-[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-button]{background:#fff;color:var(--ink);height:44px;padding:0 18px;border-radius:22px;font-weight:700;font-size:15px}
-/* the corner X stays a small dot; ::after gives it a 40px hit area */
-[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-close-button]{width:24px;height:24px;background:var(--nav);color:#fff}
-[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-close-button]::after{content:'';position:absolute;inset:-8px}
+/* a pill as wide as its words, in the main button's colours; a workout's own toast wears its colour */
+[data-sonner-toaster] [data-sonner-toast][data-styled=true]{
+  left:0;right:0;width:fit-content;max-width:100%;min-height:56px;margin-inline:auto;padding:10px 24px;gap:10px;
+  box-shadow:0 10px 30px rgba(16,14,21,.28);font:800 18px/1.2 var(--num);letter-spacing:-.01em;
+}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-title]{font-weight:800;line-height:1.2;text-wrap:balance}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true]:is(.k-push,.k-pull,.k-legs){background:var(--c);color:var(--ink);padding-inline:12px 24px}
+[data-sonner-toaster] [data-sonner-toast][data-styled=true] [data-icon]{width:40px;height:40px;margin:0}
 
 /* install banner: a custom sonner toast (lib/prompts.jsx) */
 .ib{
@@ -752,14 +791,16 @@ html .adhs-container .adhs-bouncing-arrow img{filter:drop-shadow(0 4px 10px rgba
 .hero .txt{position:relative;z-index:1;max-width:180px;animation:rise .25s var(--ease)}
 .hero h2{line-height:.94;overflow-wrap:anywhere}
 .hero .txt p{margin-top:12px;font-weight:600}
-.hero .txt p span{display:block}
-.hero>.bd{position:absolute;right:-4px;top:6px;width:min(216px,55%);animation:rise .25s var(--ease)}
+.hero .txt p span{display:block;max-width:152px;text-wrap:balance}
+.hero>.bd{position:absolute;right:-4px;top:6px;width:min(196px,50%);animation:rise .25s var(--ease)}
 .hero .foot{position:relative;z-index:1;display:flex;align-items:center;gap:8px}
 .hero .note{flex:1;display:flex;align-items:center;gap:4px;min-height:48px;font:700 19px/1.2 var(--num);text-align:start}
 .rbtn{width:64px;height:64px;border-radius:50%;flex:none;background:var(--surface-2);display:grid;place-items:center;font-size:24px;transition:transform var(--fast) var(--ease)}
 .rbtn:active{transform:scale(.94)}
 /* on a coloured panel the main button is always ink, in both themes */
 :is(.hero:not(.off),.panel,.sky,.tint) .btn.primary{background:var(--ink);color:#fff}
+
+:is(.hero:not(.off),.welcome) .btn.ghost{color:var(--ink)}
 .btn.glass{background:rgba(255,255,255,.5);color:var(--ink)}
 .hero .btn.ghost:active{background:rgba(255,255,255,.3)}
 .firstrun{min-height:calc(100dvh - var(--sat) - var(--sab) - 136px)}
@@ -785,24 +826,22 @@ button.card{transition:transform var(--fast) var(--ease)} button.card:active{tra
 .nudge button:active{transform:scale(.95)}
 /* --- workout --- */
 #app:has(>.wk){padding:0}
-.wk{height:100dvh;display:flex;flex-direction:column;--ph:442px}
+.wk{background:var(--bg);height:100dvh;display:flex;flex-direction:column;--ph:442px}
 @media (max-height:780px){.wk{--ph:398px}}
 @media (max-height:690px){.wk{--ph:378px}}
 @media (max-height:600px){.wk{--ph:290px}}
+.wk>.edge{z-index:1}
 .wk-stage{position:relative;flex:1 1 0;min-height:0;background:#fff;border-radius:0 0 var(--r-xl) var(--r-xl);color:var(--ink);overflow:hidden}
 .exstage{position:absolute;inset:calc(var(--sat) + 4px) 0 4px}
 .exstage>img,.exstage .wgloop img{width:100%;height:100%;object-fit:contain;display:block}
 .exstage .wgloop{height:100%}
 .exstage.wg img{filter:invert(1)}
 .exstage.is3d .ex3d{visibility:visible;animation:fade .3s ease}
-.exstage .ex3dforms{position:absolute;inset:auto 0 10px;margin:0;z-index:2}
-.exstage .ex3dforms .chip:not(.on){background:#efeef4;color:var(--ink)}
 .wk-top{position:absolute;z-index:2;left:16px;right:16px;top:calc(var(--sat) + 8px);display:flex;justify-content:space-between;pointer-events:none}
 .wk-top button{pointer-events:auto;width:48px;height:48px;border-radius:50%;background:#efeef4;color:var(--ink);display:grid;place-items:center;font-size:24px;transition:transform var(--fast) var(--ease)}
 .wk-top button:active{transform:scale(.92)}
 .wk-mac{position:absolute;left:16px;bottom:14px;border-radius:18px;padding:7px 14px 8px;background:var(--ink);color:#fff;text-align:center;font-size:12px;font-weight:600;pointer-events:none}
 .wk-mac b{display:block;font-size:24px;font-weight:800}
-.wk-stage:has(.ex3dforms) .wk-mac{display:none}
 .wk-head{flex:none;padding:12px 16px 10px 20px;min-height:76px}
 .wk-head h1{flex:1;min-width:0;font-size:23px;font-weight:800;line-height:1.08;text-wrap:balance;overflow-wrap:break-word;animation:rise .25s var(--ease)}
 .wk-head .iconbtn{width:44px;height:44px}
@@ -856,18 +895,35 @@ button.card{transition:transform var(--fast) var(--ease)} button.card:active{tra
 .db-k>div{display:flex;align-items:center}
 .db-k span{width:34px;border-radius:9px;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:14px;font-weight:800;letter-spacing:0;box-shadow:inset 0 7px 0 rgba(255,255,255,.16),inset 0 -7px 0 rgba(0,0,0,.35);transition:height var(--fast) var(--ease)}
 .db-k b{width:38px;height:11px;background:linear-gradient(#f4f3fa,#a9a4bc)}
-.st-k{height:86px;display:flex;justify-content:center;gap:28px}
+.zero :is(.db-k,.disc-k){opacity:.35}
+.db-k .kb{position:relative;display:grid;place-items:center;width:62px;background:var(--ink);color:#fff;border-radius:50% 50% 14px 14px/62% 62% 20px 20px;height:46px;margin-top:20px;transform-origin:50% 100%;transition:transform var(--fast) var(--ease)}
+.kb::before{content:'';box-sizing:border-box;position:absolute;left:calc(50% - 19px);top:-19px;width:38px;height:30px;border:8px solid var(--ink);border-bottom:0;border-radius:16px 16px 0 0}
+.db-k .kb .d{position:relative;width:auto;background:none;box-shadow:none;font-size:17px;font-weight:800;letter-spacing:0}
+.disc-k{height:72px;display:grid;place-items:center}
+.disc-k span{width:72px;height:72px;border-radius:50%;background:var(--ink);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:800;letter-spacing:0;box-shadow:inset 0 0 0 5px var(--ink),inset 0 0 0 7px rgba(255,255,255,.28)}
+/* plates lying on a machine, one pile a side; the peg and the floor stay when they are off */
+.pile-k{height:72px;display:flex;justify-content:center;gap:28px}
+.pile-k>div{position:relative;width:104px;display:flex;flex-direction:column-reverse;align-items:center;gap:1.5px;padding-bottom:6px}
+.pile-k>div::before{content:'';position:absolute;left:50%;bottom:0;width:8px;height:72px;margin-left:-4px;border-radius:4px;background:#4a4560}
+.pile-k>div::after{content:'';position:absolute;left:0;right:0;bottom:0;height:6px;border-radius:3px;background:#4a4560}
+.pile-k i{position:relative;flex:none;border-radius:4px;box-shadow:inset 0 -3px 0 rgba(23,20,31,.2);animation:plated .2s var(--ease)}
+@keyframes plated{from{opacity:0;transform:translateY(-14px)}}
+/* the label hangs beside the stack, so a longer number never pushes the plates */
+.st-k{--sp:6px;height:calc(var(--sp)*13 + 22px);padding-top:11px;display:flex;justify-content:center;gap:16px}
 .st-k>div{display:flex}
-.stack-k{display:flex;flex-direction:column;gap:1.5px}
-.stack-k i{height:5.2px;border-radius:2px;background:rgba(23,20,31,.2);transition:background var(--fast)}
+.stack-k{display:flex;flex-direction:column;gap:1.4px}
+.stack-k i{height:calc(var(--sp) - 1.4px);border-radius:2px;background:rgba(23,20,31,.2);transition:background var(--fast)}
 .stack-k i.on{background:var(--ink)}
-.pin{display:flex;align-items:center;height:28px;margin-top:-11px;transition:transform .3s var(--drawer)}
-.pin i{width:20px;height:6px;background:var(--gold);border-radius:0 3px 3px 0}
-.pin span{min-width:44px;height:28px;padding:0 9px;border-radius:14px;background:var(--gold);font-size:16px;font-weight:800;letter-spacing:0;display:grid;place-items:center}
-.st-k+p{margin-top:2px}
+.pin{display:flex;align-items:center;height:26px;margin-top:calc(var(--sp)/2 - 13.7px);transform:translateY(calc(var(--at)*var(--sp)));transition:transform .3s var(--drawer),opacity var(--fast)}
+.zero .pin{opacity:0}
+.pin i{width:16px;height:6px;background:var(--gold);border-radius:0 3px 3px 0}
+.pin span{width:62px;height:26px;border-radius:13px;background:var(--gold);font-size:16px;font-weight:800;letter-spacing:0;display:grid;place-items:center}
+.st-k+p{margin-top:0}
+@media (max-height:780px){.st-k{--sp:5.2px}}
+@media (max-height:690px){.st-k{--sp:4.4px}}
 /* resting, holding */
 .panel.dark,.panel.dark .btn:not(.primary){color:#fff}
-.panel.dark{background:var(--ink);--surface-2:rgba(255,255,255,.16);padding-top:22px}
+.panel.dark{background:#2f2560;--surface-2:rgba(255,255,255,.16);padding-top:22px}
 .panel.dark .btn.primary{background:#fff;color:var(--ink);font-size:21px}
 .panel:is(.dark,.work) .row .btn{flex:1;padding-inline:6px;white-space:nowrap;min-height:64px}
 .panel:is(.dark,.work) .row .btn.primary{flex:2}
@@ -977,7 +1033,9 @@ button.card{transition:transform var(--fast) var(--ease)} button.card:active{tra
 .col>.btn.plain{background:var(--surface)}
 .btn.ink{background:var(--label);color:var(--bg)}
 /* a workout's page: the colour runs to the screen edges */
-.phead{position:relative;overflow:hidden;margin:calc(-1*(var(--sat) + 12px)) calc(-1*var(--pad)) 16px;padding:calc(var(--sat) + 8px) 20px 22px;min-height:calc(var(--sat) + 220px);border-radius:0 0 40px 40px;background:var(--c);color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.pheadw{margin:calc(-1*(var(--sat) + 12px)) calc(-1*var(--pad)) 16px}
+.pheadw>.edge{position:sticky;top:0;display:block;margin-bottom:-8px;background:var(--c);z-index:2}
+.phead{position:relative;overflow:hidden;padding:calc(var(--sat) + 8px) 20px 22px;min-height:calc(var(--sat) + 220px);border-radius:0 0 40px 40px;background:var(--c);color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;gap:18px}
 .phead>*{position:relative;z-index:1}
 .phead>.row{margin:0 -4px}
 .phead .iconbtn{background:rgba(255,255,255,.5);color:var(--ink)}
@@ -989,7 +1047,7 @@ button.card{transition:transform var(--fast) var(--ease)} button.card:active{tra
 .phead:has(.fig3)>.bd{bottom:auto;top:calc(var(--sat) + 52px);right:-6px;width:140px}
 .fig3{display:flex;gap:24px}
 .fig3 .d{display:block;font-size:38px}
-@media (min-width:1000px){.phead{margin-top:-32px}}
+@media (min-width:1000px){.pheadw{margin-top:-32px}}
 .rxs>div{position:relative;transition:transform .2s var(--ease)}
 .rxs>.dragging{z-index:5;transition:none}
 .rxs>.dragging .item{box-shadow:0 14px 34px rgba(23,20,31,.24)}
