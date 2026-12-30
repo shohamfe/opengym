@@ -260,7 +260,8 @@ h4.sec{font:800 21px/1.1 var(--num);letter-spacing:-.01em;margin:26px 0 12px;pad
 #tabbar{
   position:fixed;left:24px;right:24px;bottom:calc(max(var(--sab),24px) - 4px);z-index:50;
   max-width:440px;margin-inline:auto;height:72px;padding:8px;border-radius:36px;
-  display:flex;background:var(--nav);color:#fff;box-shadow:0 12px 28px rgba(23,20,31,.28);
+  /* the shadow ends inside the gap below: Safari cuts fixed things off at the top of its own bar */
+  display:flex;background:var(--nav);color:#fff;box-shadow:0 3px 12px rgba(23,20,31,.26);
 }
 #tabbar .ind{
   position:absolute;left:8px;top:8px;width:calc((100% - 16px)/4);height:56px;border-radius:28px;
@@ -280,7 +281,7 @@ h4.sec{font:800 21px/1.1 var(--num);letter-spacing:-.01em;margin:26px 0 12px;pad
   position:fixed;left:24px;right:24px;bottom:calc(max(var(--sab),24px) + 76px);z-index:49;
   max-width:440px;margin-inline:auto;height:60px;border-radius:30px;padding:0 20px 0 10px;
   background:var(--c);color:var(--ink);display:flex;align-items:center;gap:8px;
-  box-shadow:0 8px 20px rgba(23,20,31,.2);animation:rise var(--med) var(--ease);
+  box-shadow:0 3px 12px rgba(23,20,31,.22);animation:rise var(--med) var(--ease);
   transition:transform var(--fast) var(--ease);
 }
 .resume:active{transform:scale(.97)}
