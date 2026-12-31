@@ -12,8 +12,19 @@ const KIT = {
   dumbbell: 'db', kettlebell: 'kb', cable: 'stack', 'leverage machine': 'stack',
 }
 const ONE_SIDE = /\b(one|single)[ -](arm|leg|hand)/, ONE_DB = /goblet|pullover|concentration|sumo|russian|swing|plate/
-/** How an exercise is loaded: bar, pile (plates on a machine), db, kb, stack; anything else is a plain disc. */
-export const kitOf = ex => KIT[ex.eq] || 'disc'
+// "Leverage machine" covers both weight stacks and machines you load with plates. These are the
+// plate-loaded ones, read off what the workout shows (3D figure, else the picture).
+const LEVER = {
+  // each arm (or leg) moves on its own and gets its own plates: the logged weight is one arm's
+  arms: ['0576', '0579', '0581', '0587', '1299', '1300', '1479', '2287', '2318', '2736', '9014'],
+  // one lever with plates on both ends: the logged weight is the total, like a leg press
+  pile: ['0578', '0582', '0594', '0604', '2289', '9001'],
+  // a single post, or one arm at a time
+  post: ['0571', '0588', '0590', '0593', '0600', '0603', '0606', '1347', '1349', '1351', '1356', '2285', '2288', '3200'],
+}
+const LEVER_KIT = Object.fromEntries(Object.entries(LEVER).flatMap(([k, ids]) => ids.map(id => [id, k])))
+/** How an exercise is loaded: bar, pile, arms, post (plates on a machine), db, kb, stack; anything else is a plain disc. */
+export const kitOf = ex => LEVER_KIT[ex.id] || KIT[ex.eq] || 'disc'
 // The bar's own weight. A Smith bar or a sled differs from gym to gym, so there only plates count.
 const BAR = { 'ez barbell': { kg: 10, lb: 25 }, 'smith machine': { kg: 0, lb: 0 }, 'sled machine': { kg: 0, lb: 0 } }
 
@@ -28,16 +39,17 @@ const kg2 = n => n.toLocaleString(undefined, { maximumFractionDigits: 2 })
 export default function Kit({ ex, w = 0, unit, perSide, top }) {
   const kit = kitOf(ex), u = unit === 'lb' ? 'lb' : 'kg'
   const n = fmtNum(w), one = ONE_SIDE.test(ex.n), none = t('No weight yet')
-  if (kit === 'bar' || kit === 'pile') {
-    const bar = BAR[ex.eq]?.[u], p = platesPerSide(w, unit, bar), c = {}
+  if (kit === 'bar' || kit === 'pile' || kit === 'arms' || kit === 'post') {
+    // platesPerSide halves a total, so a weight that already is one side's goes in doubled
+    const bar = kit === 'bar' ? BAR[ex.eq]?.[u] : 0, p = platesPerSide(kit === 'arms' || kit === 'post' ? w * 2 : w, unit, bar), c = {}
     const plates = p?.plates || []
     plates.forEach(x => { c[x] = (c[x] || 0) + 1 })
     const txt = Object.keys(c).map(Number).sort((a, b) => b - a).map(x => (c[x] > 1 ? c[x] + ' × ' : '') + kg2(x)).join(' + ')
-    const cap = !(w > 0) ? none : txt ? t('{0} on each side', txt + ' ' + unit) + (p.rest > 0 ? ' (+' + kg2(p.rest) + ')' : '') : kit === 'pile' || bar === 0 ? n + ' ' + unit : t('Empty bar')
+    const cap = !(w > 0) ? none : txt ? (kit === 'post' ? txt + ' ' + unit : t('{0} on each side', txt + ' ' + unit)) + (p.rest > 0 ? ' (+' + kg2(p.rest) + ')' : '') : bar === 0 ? n + ' ' + unit : t('Empty bar')
     const thick = Math.min(1, 62 / plates.reduce((a, x) => a + PLATE[u][x][2] + 1.5, 0))
     return <div className="kit">{kit === 'bar'
       ? <div className="bar-k"><b />{['l', 'r'].map(d => <div key={d} className={'side ' + d}>{plates.map((x, i) => <i key={i + '-' + x} style={{ height: PLATE[u][x][1], width: PLATE[u][x][2], background: PLATE[u][x][0] }} />)}</div>)}</div>
-      : <div className="pile-k">{[1, 2].map(k => <div key={k}>{plates.map((x, i) => <i key={i + '-' + x} style={{ width: PLATE[u][x][1] * 1.7, height: PLATE[u][x][2] * thick, background: PLATE[u][x][0] }} />)}</div>)}</div>}
+      : <div className="pile-k">{(kit === 'post' ? [1] : [1, 2]).map(k => <div key={k}>{plates.map((x, i) => <i key={i + '-' + x} style={{ width: PLATE[u][x][1] * 1.7, height: PLATE[u][x][2] * thick, background: PLATE[u][x][0] }} />)}</div>)}</div>}
       <p>{cap}</p></div>
   }
   if (kit === 'db' || kit === 'kb') {
