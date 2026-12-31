@@ -49,6 +49,8 @@ export const allExercises = st => [...(st.customEx || []), ...EXDB]
 
 // How a machine is labelled in the gym: "12", "12A". Typed loosely ("#12 a"), kept as one form.
 export const machineNo = v => String(v ?? '').replace(/[\s#]/g, '').toUpperCase()
+export const setMachine = (S, id, v) => { S.machines ||= {}; const no = machineNo(v); if (no) S.machines[id] = no; else delete S.machines[id] }
+export const MACHINE_INPUT = { maxLength: 8, autoCapitalize: 'characters', autoCorrect: 'off', autoComplete: 'off', spellCheck: false, enterKeyHint: 'done' }
 
 // Text search over a list of exercises. A number (12, #12, 12A) also finds the exercises on that
 // machine in the user's gym (S.machines: exercise id -> number), and puts them first.

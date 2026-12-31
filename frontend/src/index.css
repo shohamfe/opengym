@@ -855,7 +855,11 @@ button.card{transition:transform var(--fast) var(--ease)} button.card:active{tra
 .wk-top{position:absolute;z-index:2;left:16px;right:16px;top:calc(var(--sat) + 8px);display:flex;justify-content:space-between;pointer-events:none}
 .wk-top button{pointer-events:auto;width:48px;height:48px;border-radius:50%;background:#efeef4;color:var(--ink);display:grid;place-items:center;font-size:24px;transition:transform var(--fast) var(--ease)}
 .wk-top button:active{transform:scale(.92)}
-.wk-mac{position:absolute;left:16px;bottom:14px;border-radius:18px;padding:7px 14px 8px;background:var(--ink);color:#fff;text-align:center;font-size:12px;font-weight:600;pointer-events:none}
+.wk-mac{position:absolute;left:16px;bottom:14px;border-radius:18px;padding:7px 14px 8px;background:var(--ink);color:#fff;text-align:center;font-size:12px;font-weight:600;z-index:2;transition:transform var(--fast) var(--ease)}
+.wk-mac:active{transform:scale(.95)}
+.wk-mac.add{left:12px;bottom:16px;height:44px;border-radius:22px;padding:0 16px 0 12px;background:#efeef4;color:var(--ink);display:flex;align-items:center;gap:6px;font-size:15px;font-weight:700}
+.wk-mac.add .icn{font-size:20px}
+.macin{min-height:88px;margin:16px 0;text-align:center;font:800 44px/1 var(--num);text-transform:uppercase}
 .wk-mac b{display:block;font-size:24px;font-weight:800}
 .wk-head{flex:none;padding:12px 16px 10px 20px;min-height:76px}
 .wk-head h1{flex:1;min-width:0;font-size:23px;font-weight:800;line-height:1.08;text-wrap:balance;overflow-wrap:break-word;animation:rise .25s var(--ease)}

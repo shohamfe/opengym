@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI, armStale, cancelStale } from './store/useUI.js'
-import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, isUnilateralEx, allExercises, searchExercises, machineNo, equipmentOf } from './lib/exercises.js'
+import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, isUnilateralEx, allExercises, searchExercises, setMachine, MACHINE_INPUT, equipmentOf } from './lib/exercises.js'
 import { fmtDate, fmtNum, todayISO, uid, exCount, DAYN, DAYS } from './lib/format.js'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, lastBW, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, isBw, isPerSide, sideReps, swapConfig } from './lib/history.js'
 import { isWork, cleanSet } from './lib/tech.js'
@@ -318,8 +318,8 @@ function ExerciseDetail({ ex, close }) {
     {nums.length > 0 && <div className="nums">{nums.map(([v, l]) => <div key={l}><p className="d">{v}</p><p>{l}</p></div>)}</div>}
     <div className="sect-b" style={{ marginBlock: 8 }}>
       <Row icon="dumbbell" title={t('Machine number')}>
-        <input maxLength={8} autoCapitalize="characters" autoCorrect="off" autoComplete="off" spellCheck={false} className="hfield" placeholder="–" aria-label={t('Machine number')} value={st.machines?.[ex.id] ?? ''}
-          onChange={e => { const v = machineNo(e.target.value); update(s => { s.machines ||= {}; if (v) s.machines[ex.id] = v; else delete s.machines[ex.id] }) }} style={{ width: 92 }} />
+        <input {...MACHINE_INPUT} className="hfield" placeholder="–" aria-label={t('Machine number')} value={st.machines?.[ex.id] ?? ''}
+          onChange={e => update(s => setMachine(s, ex.id, e.target.value))} style={{ width: 92 }} />
       </Row>
       {last && <Row icon="history" title={t('Last time')} subtitle={fmtDate(last.d, true) + ': ' + last.sets.map(s => setLabel(ex.id, s, last.target)).join(', ')} />}
     </div>

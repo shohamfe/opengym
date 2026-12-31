@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { useUI, armStale, cancelStale } from '../store/useUI.js'
-import { exOr, machineNo } from '../lib/exercises.js'
+import { exOr, machineNo, setMachine, MACHINE_INPUT } from '../lib/exercises.js'
 import { effectiveRoutine, lastEntryFor, lastLine, bestWeightFor, buildSets, supersetUnits, swapConfig, unitOf, setLabel, modeOf, isBw, isPerSide, sideReps, repStep, fmtSec, EFFORT, effortOf } from '../lib/history.js'
 import { fmtNum, fmtDate, todayISO, exCount } from '../lib/format.js'
 import { play, vibrate } from '../lib/sound.js'
@@ -33,6 +33,18 @@ const stepOf = (e, unit) => (e.target?.inc > 0 ? e.target.inc : defaultIncrement
 const isWarm = x => x.tech === 'warmup'
 const modeFor = e => modeOf({ ...(e.target || {}), id: e.id })
 const sheet = (render, label) => useUI.getState().openSheet(render, { label })
+const ON_MACHINE = /machine|cable|bike|ergometer|assisted|custom/
+const machineSheet = ex => sheet(close => <MachineSheet ex={ex} close={close} />, t('Machine number'))
+function MachineSheet({ ex, close }) {
+  const { S, update } = useStore.getState()
+  const [v, setV] = useState(S.machines?.[ex.id] ?? '')
+  return <form onSubmit={e => { e.preventDefault(); update(s => setMachine(s, ex.id, v)); close() }}>
+    <h3>{t('Machine number')}</h3>
+    <p className="muted" style={{ padding: '0 8px' }}>{ex.n.replace(/^./, c => c.toUpperCase())}</p>
+    <input {...MACHINE_INPUT} className="input macin" autoFocus placeholder="12A" aria-label={t('Machine number')} value={v} onChange={e => setV(e.target.value)} />
+    <Button variant="primary" type="submit">{t('Save')}</Button>
+  </form>
+}
 
 /* ---------- set types ---------- */
 // Turn set i into another type in place, (re)seeding its drops or mini-sets.
@@ -325,6 +337,7 @@ function MenuSheet({ e, idx, start, name, act, close }) {
       <Row icon="shuffle" title={t('Swap exercise')} accessory="chevron" onClick={go(act.swap)} />
       <Row icon="info" title={t('How to do it')} accessory="chevron" onClick={go(() => exerciseDetailSheet(exOr(e.id)))} />
       <Row icon="gear" title={t('Exercise settings')} accessory="chevron" onClick={go(act.settings)} />
+      <Row icon="machine" title={t('Machine number')} value={machineNo(S.machines?.[e.id])} accessory="chevron" onClick={go(() => machineSheet(exOr(e.id)))} />
       {modeFor(e) === 'reps' && S.active?.entries[idx] && <HoldSwitch e={S.active.entries[idx]} idx={idx} />}
     </div></>}
     <p className="menu-t">{name}, {into}</p>
@@ -470,7 +483,8 @@ function ActiveWorkout() {
     <div className="wk-stage">
       <Media ex={ex} key={e.id} stage kind={kind} />
       {top}
-      {mac && <div className="wk-mac"><span>{t('Machine')}</span><b className="d">{machineNo(mac)}</b></div>}
+      {mac ? <button className="wk-mac" onClick={() => machineSheet(ex)}><span>{t('Machine')}</span><b className="d">{machineNo(mac)}</b></button>
+        : ON_MACHINE.test(ex.eq) && <button className="wk-mac add" aria-label={t('Machine number')} onClick={() => machineSheet(ex)}><Icon name="plus" />{t('Machine')}</button>}
     </div>
     <div className="wk-head">
       <div className="row" style={{ gap: 8 }}>
