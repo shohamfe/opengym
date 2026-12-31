@@ -56,7 +56,7 @@ function PregnancySheet({ ex, at }) {
     <div id="pg-warn" />
     <Section title={<span style={{ color: 'var(--red-t)' }}>{t('Stop and call your doctor or midwife if…')}</span>}
       footer={t('Also stop the exercise if you feel pelvic pain, new leaking, or heaviness, and mention it to your midwife.')}>
-      {SIGNS.map(s => <Row key={s} icon="dot" iconTint="var(--red-t)" title={t(s)} />)}
+      {SIGNS.map(s => <Row key={s} icon="dot" title={t(s)} />)}
     </Section>
     <Section title={t('What the marks mean')}>
       <Row title={<span className="tag pg avoid"><Icon name="xmark" />{t('Avoid')}</span>} subtitle={t('Usually avoided at this stage.')} />
@@ -65,13 +65,13 @@ function PregnancySheet({ ex, at }) {
       <Row title={t('No mark')} subtitle={t('Nothing specific; listen to your body.')} />
     </Section>
     <Section title={t('Good to know')}>
-      <Row icon="heart" iconTint="var(--acc)" title={t('Aim for about 150 min of moderate activity a week; you should still be able to talk.')} />
-      <Row icon="moon" iconTint="var(--blue)" title={t('Feel light-headed lying on your back? Roll onto your side.')} />
-      <Row icon="lightbulb" iconTint="var(--yellow)" title={t('Leave 2-3 reps in the tank during pregnancy.')} />
+      <Row icon="heart" title={t('Aim for about 150 min of moderate activity a week; you should still be able to talk.')} />
+      <Row icon="moon" title={t('Feel light-headed lying on your back? Roll onto your side.')} />
+      <Row icon="lightbulb" title={t('Leave 2-3 reps in the tank during pregnancy.')} />
     </Section>
     <div id="pg-before" />
     <Section title={t('Before you start')} footer={t("If any of these apply, structured exercise isn't advised. Everyday activity like walking is usually fine. Follow your provider.")}>
-      {NOGO.map(s => <Row key={s} icon="dot" iconTint="var(--label-3)" title={t(s)} />)}
+      {NOGO.map(s => <Row key={s} icon="dot" title={t(s)} />)}
     </Section>
     <div className="dim small" style={{ textAlign: 'center', margin: '4px 0 8px' }}>{t("openGym isn't medical advice. Your doctor or midwife's advice comes first.")}</div>
   </>

@@ -225,11 +225,11 @@ export function Section({ title, footer, children, className = '' }) {
   )
 }
 
-export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none', onClick, danger, children, className = '' }) {
+export function Row({ icon, title, subtitle, value, accessory = 'none', onClick, danger, children, className = '' }) {
   const Tag = onClick ? 'button' : 'div'
   return (
     <Tag className={'lrow' + (onClick ? ' tap' : '') + (danger ? ' danger' : '') + ' ' + className} onClick={onClick}>
-      {icon && <span className="lrow-i" style={iconTint ? { '--tint': iconTint } : null}><Icon name={icon} /></span>}
+      {icon && <span className="lrow-i"><Icon name={icon} /></span>}
       <span className="lrow-m">
         <span className="lrow-t">{title}</span>
         {subtitle && <span className="lrow-s">{subtitle}</span>}
@@ -248,30 +248,24 @@ export function Row({ icon, iconTint, title, subtitle, value, accessory = 'none'
 // theme entirely — on dark mode it flashes a white sheet — and can't show more
 // than a bare label per option. This opens our own sheet with a checkmark on the
 // current value, which is also how iOS itself handles a long option list.
-export function SelectRow({ icon, iconTint, title, value, options, onChange, sheetTitle, empty }) {
+export const optionSheet = ({ title, value, options, onChange }) => require_ui().openSheet(close => <>
+  <h3>{title}</h3>
+  <div className="sect-b" role="radiogroup" aria-label={title}>
+    {options.map(o => (
+      <button key={o.value} role="radio" aria-checked={o.value === value} className={'lrow tap' + (o.media ? ' exrow' : '')} onClick={() => { close(); onChange(o.value) }}>
+        {o.media}
+        <span className="lrow-m"><span className={'lrow-t' + (o.media ? ' exn' : '')}>{o.label}</span>
+          {o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
+        {o.value === value && <Icon name="check" className="lrow-k" />}
+      </button>
+    ))}
+  </div>
+</>)
+
+export function SelectRow({ icon, title, value, options, onChange, sheetTitle, empty }) {
   const cur = options.find(o => o.value === value)
-  const open = () => {
-    const { openSheet } = require_ui()
-    const h = openSheet(close => (
-      <>
-        <h3>{sheetTitle || title}</h3>
-        <div className="sect-b">
-          {options.map(o => (
-            <button key={o.value} className="lrow tap" onClick={() => { close(); onChange(o.value) }}>
-              <span className="lrow-m"><span className="lrow-t">{o.label}</span>
-                {o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
-              {o.value === value && <Icon name="check" className="lrow-k" />}
-            </button>
-          ))}
-        </div>
-        <div style={{ height: 8 }} />
-      </>
-    ))
-    return h
-  }
-  return (
-    <Row icon={icon} iconTint={iconTint} title={title} value={cur ? cur.short || cur.label : value ?? empty} accessory="chevron" onClick={open} />
-  )
+  return <Row icon={icon} title={title} value={cur ? cur.short || cur.label : value ?? empty} accessory="chevron"
+    onClick={() => optionSheet({ title: sheetTitle || title, value, options, onChange })} />
 }
 
 // Late import keeps this module free of a cycle at load time (useUI pulls in the

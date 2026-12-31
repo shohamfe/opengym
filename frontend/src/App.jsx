@@ -1,21 +1,17 @@
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation } from 'react-router-dom'
 import { useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'
 import { bindUI } from './components/ui.jsx'
-import { ACCENTS } from './lib/format.js'
-import { setLang, useLang } from './lib/i18n.js'
+import { setLang, t, useLang } from './lib/i18n.js'
 import { setNav } from './lib/nav.js'
 import { useWakeLock } from './lib/wakelock.js'
 import { launchPrompts } from './lib/prompts.jsx'
 import { MOBILE } from './lib/mobile.js'
-import { startFlow } from './sheets.jsx'
-import Icon from './components/Icon.jsx'
 import TabBar from './components/TabBar.jsx'
 import ErrorBoundary from './components/ErrorBoundary.jsx'
 import Modals from './components/Modals.jsx'
 import Toast from './components/Toast.jsx'
-import RestTimer from './components/RestTimer.jsx'
 import Login from './views/Login.jsx'
 import Home from './views/Home.jsx'
 import Plan from './views/Plan.jsx'
@@ -34,22 +30,33 @@ import Consent from './views/Consent.jsx'
 
 bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
 
-function applyPrefs(theme, accent) {
+function applyPrefs(theme) {
   const de = document.documentElement
   de.dataset.theme = theme === 'light' ? 'light' : 'dark'
-  de.dataset.accent = ACCENTS[accent] ? accent : 'lime'
   const meta = document.querySelector('meta[name="theme-color"]')
-  if (meta) meta.content = de.dataset.theme === 'light' ? '#f2f2f7' : '#000000'
+  if (meta) meta.content = de.dataset.theme === 'light' ? '#f3f3f7' : '#100e15'
+}
+
+// Deeper slides in from the right, back from the left, tabs cross-fade.
+const depth = p => /^\/(home|plan|stats|library|workout)$/.test(p) ? 0 : p.split('/').length
+function useMove(path) {
+  const last = useRef({ path, cls: 'vfade' })
+  if (last.current.path !== path) {
+    const d = depth(path) - depth(last.current.path)
+    last.current = { path, cls: d > 0 ? 'vsub' : d < 0 ? 'vback' : 'vfade' }
+  }
+  return last.current.cls
 }
 
 function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
+  const move = useMove(loc.pathname)
   const { S, user, ready, synced } = useStore()
   const isGuest = useStore(s => s.isGuest())
   const langV = useLang()   // re-renders the whole shell when the language (pack) changes
   useEffect(() => { setNav(navigate) }, [navigate])
-  useEffect(() => { applyPrefs(S.theme, S.accent) }, [S.theme, S.accent])
+  useEffect(() => { applyPrefs(S.theme) }, [S.theme])
   useEffect(() => { setLang(S.lang || 'en') }, [S.lang])
   useEffect(() => { document.documentElement.lang = S.lang || 'en' }, [langV, S.lang])
   // every tab/route change starts at the top of the page
@@ -63,8 +70,11 @@ function Shell() {
   useEffect(() => { if (settled) return launchPrompts(user) }, [settled, !!user])
   if (!ready && !authed) return (
     <div id="app">
-      <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center', fontSize: 34, color: 'var(--label-3)' }}>
-        <Icon name="dumbbell" />
+      <div className="col" role="status" aria-label={t('Loading…')}>
+        <div className="sk" style={{ width: 190, height: 48 }} />
+        <div className="sk" style={{ height: 88 }} />
+        <div className="sk" style={{ height: 272 }} />
+        <div className="tiles"><div className="sk" style={{ height: 190 }} /><div className="sk" style={{ height: 190 }} /></div>
       </div>
     </div>
   )
@@ -73,7 +83,7 @@ function Shell() {
     <>
       {/* keyed on the route: a view that throws is contained, and switching tabs
           re-mounts the boundary, so the tab bar is always a way out */}
-      <div id="app" className="vfade" key={loc.pathname}>
+      <div id="app" className={move} key={loc.pathname}>
         <ErrorBoundary>
           {!authed ? <Login /> : onboard ? <Onboarding /> : (
             <Routes>
@@ -93,8 +103,7 @@ function Shell() {
           )}
         </ErrorBoundary>
       </div>
-      {!onboard && <TabBar onStart={startFlow} />}
-      <RestTimer />
+      {!onboard && <TabBar />}
       <Modals />
       <Toast />
     </>
@@ -107,7 +116,7 @@ export const CONSENT = location.pathname === '/oauth/consent'
 function ConsentShell() {
   const S = useStore(s => s.S)
   useLang()
-  useEffect(() => { applyPrefs(S.theme, S.accent) }, [S.theme, S.accent])
+  useEffect(() => { applyPrefs(S.theme) }, [S.theme])
   useEffect(() => { setLang(S.lang || 'en') }, [S.lang])
   return <><ErrorBoundary><Consent /></ErrorBoundary><Modals /><Toast /></>
 }

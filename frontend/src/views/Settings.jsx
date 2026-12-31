@@ -2,7 +2,7 @@ import { Fragment, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore, DEF, hasData } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
-import { ACCENTS, todayISO, localTZ } from '../lib/format.js'
+import { todayISO, localTZ } from '../lib/format.js'
 import { effortOf } from '../lib/history.js'
 import { convertState } from '../lib/units.js'
 import { api, webauthnOK, passkeyLogin, passkeyRegister, IS_ANDROID } from '../lib/api.js'
@@ -12,11 +12,13 @@ import { MembersCard, deleteAccountSheet } from './Members.jsx'
 import { pushSupported, enablePush, disablePush, sendTestPush, saveSubscription, notifyState, IOS, standalone } from '../lib/push.js'
 import { wakeLockSupported } from '../lib/wakelock.js'
 import { voiceSupported, say } from '../lib/voice.js'
+import { clock } from '../lib/clock.js'
 import { t, LANGS, INSTR_LANGS } from '../lib/i18n.js'
 import { DEMO, REPO } from '../lib/demo.js'
 import { MOBILE, shareExport, syncReminder } from '../lib/mobile.js'
 import { loadStarterPlan, confirmSheet, importFromApp } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
+import Buddy from '../components/Buddy.jsx'
 import ProfileSection from './ProfileSection.jsx'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.jsx'
 
@@ -72,74 +74,77 @@ export default function Settings() {
     },
   })
 
-  return <div className="narrow">
-    <div className="hdr">
-      <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button>
-      <div style={{ flex: 1, marginLeft: 10 }}><h1>{t('Settings')}</h1></div>
+  const name = S.profile?.name || user?.name
+  const dirty = localStorage.getItem('gym_dirty') === '1'
+  const profile = () => useUI.getState().openSheet(close => <>
+    <h3>{t('Your profile')}</h3>
+    <ProfileSection />
+    {accountRows(close)}
+  </>)
+
+  const accountRows = close => {
+    const go = fn => () => { close(); fn() }
+    const askOut = message => go(() => confirmSheet({
+      title: t('Sign out?'), message, confirmText: t('Sign out'), danger: true,
+      onConfirm: async () => {
+        try { await signOut(); nav('/home') }
+        catch (e) { toast(t('Couldn’t sync, so you’re still signed in. Nothing was deleted.')) }
+      } }))
+    if (MOBILE || DEMO) return null
+    return <Section title={t('Account')}>
+      {SUPABASE ? (user ? <>
+        <Row icon="personCircle" title={user.name} />
+        <Row icon="signOut" title={t('Sign out')} danger onClick={askOut(t('Your data is synced first, then cleared from this device. You’ll need your password to sign back in.'))} />
+        <Row icon="trash" title={t('Delete account')} danger
+          onClick={go(() => deleteAccountSheet({ exportFirst: doExport, onDeleted: () => { nav('/home'); toast(t('Your account was deleted.')) } }))} />
+      </> : <Row icon="key" title={t('Sign in with email')} accessory="chevron" onClick={go(() => useUI.getState().openSheet(c => <EmailSignInSheet close={c} />))} />)
+        : user ? <>
+          <Row icon="personCircle" title={user.name} />
+          {user.admin && <Row icon="wrench" title={t('Admin dashboard')} accessory="chevron" onClick={go(() => nav('/admin'))} />}
+          <Row icon="signOut" title={t('Sign out')} danger onClick={askOut(t('Your data is synced to your profile first, then cleared from this device.'))} />
+          <Row icon="shield" title={t('Sign out everywhere')} danger onClick={go(signOutEverywhere)} />
+        </> : webauthnOK() ? <>
+          <Row icon="sparkles" title={t('Create passkey profile')} accessory="chevron" onClick={go(registerHere)} />
+          <Row icon="person" title={t('Sign in with passkey')} accessory="chevron" onClick={go(signInHere)} />
+        </> : <Row icon="lock" title={t('Passkeys not supported in this browser.')} />}
+    </Section>
+  }
+
+  return <div className="col">
+    <div className="hdr" style={{ justifyContent: 'flex-start', marginTop: 0 }}>
+      <button className="iconbtn" onClick={() => nav('/home')} aria-label={t('Home')}><Icon name="chevronLeft" /></button><h1>{t('Settings')}</h1>
     </div>
 
-    {/* ---------- account (demo and mobile builds have nothing to sign in to) ---------- */}
-    <Section title={MOBILE ? t('Your data') : DEMO ? t('Demo') : t('Account')}>
-      {MOBILE ? <>
-        <Row icon="lock" iconTint="var(--acc)" title={t('All data stays on this phone')} subtitle={t('No account, no cloud — back it up anytime with Export below.')} />
-        <Row icon="rocket" iconTint="var(--indigo)" title={t('Self-host openGym')} subtitle={t('Passkey sign-in, sync across your devices, your own data.')} accessory="chevron"
-          onClick={() => window.open(REPO, '_blank', 'noopener')} />
-      </> : DEMO ? <>
-        <Row icon="sparkles" iconTint="var(--acc)" title={t('You’re in the demo')} subtitle={t('Example data, stored only in this browser — change anything you like.')} />
-        <Row icon="reset" iconTint="var(--blue)" title={t('Reset demo data')} accessory="chevron"
-          onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav('/home'); toast(t('Demo data reset')) } })} />
-        <Row icon="rocket" iconTint="var(--indigo)" title={t('Self-host openGym')} subtitle={t('Passkey sign-in, sync across your devices, your own data.')} accessory="chevron"
-          onClick={() => window.open(REPO, '_blank', 'noopener')} />
-      </> : SUPABASE ? (user ? <>
-        <Row icon="personCircle" iconTint="var(--grey)" title={user.name}
-          subtitle={localStorage.getItem('gym_dirty') === '1' ? t('Changes waiting to sync') : t('Signed in — data syncs to the cloud.')} />
-        <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({
-          title: t('Sign out?'), message: t('Your data is synced first, then cleared from this device. You’ll need your password to sign back in.'), confirmText: t('Sign out'), danger: true,
-          onConfirm: async () => {
-            try { await signOut(); nav('/home') }
-            catch (e) { toast(t('Couldn’t sync, so you’re still signed in. Nothing was deleted.')) }
-          } })} />
-      </> : (
-        <Row icon="key" iconTint="var(--acc)" title={t('Sign in with email')} subtitle={t('Sync this phone’s workouts to the cloud.')} accessory="chevron"
-          onClick={() => useUI.getState().openSheet(close => <EmailSignInSheet close={close} />)} />
-      )) : user ? <>
-        <Row icon="personCircle" iconTint="var(--grey)" title={user.name} subtitle={t('Signed in with passkey — data syncs to this profile.')} />
-        {user.admin && <Row icon="wrench" iconTint="var(--indigo)" title={t('Admin dashboard')} accessory="chevron" onClick={() => nav('/admin')} />}
-        <Row icon="signOut" iconTint="var(--red)" title={t('Sign out')} danger onClick={() => confirmSheet({ title: t('Sign out?'), message: t('Your data is synced to your profile first, then cleared from this device.'), confirmText: t('Sign out'), danger: true, onConfirm: async () => {
-          try { await signOut(); nav('/home') }
-          catch (e) { toast(t('Couldn’t sync, so you’re still signed in. Nothing was deleted.')) }
-        } })} />
-        <Row icon="shield" iconTint="var(--red)" title={t('Sign out everywhere')} subtitle={t('Ends this profile’s sessions on all your devices.')} danger onClick={signOutEverywhere} />
-      </> : webauthnOK() ? <>
-        <Row icon="sparkles" iconTint="var(--acc)" title={t('Create passkey profile')} subtitle={t('Keeps your data safe and separate per person.')} accessory="chevron" onClick={registerHere} />
-        <Row icon="person" iconTint="var(--blue)" title={t('Sign in with passkey')} accessory="chevron" onClick={signInHere} />
-      </> : (
-        <Row icon="lock" iconTint="var(--grey)" title={t('Passkeys not supported in this browser.')} />
-      )}
-    </Section>
-    {!user && !DEMO && !MOBILE && <p className="sect-f" style={{ marginTop: -18, marginBottom: 22 }}>{t('Guest mode — data lives only in this browser.')}</p>}
-    {SUPABASE && <MembersCard />}
+    <button className="profcard k-pull" onClick={profile}>
+      <Buddy kind="pull" size={84} />
+      <span className="grow"><span className="d">{name || t('Your profile')}</span>
+        {MOBILE || DEMO ? t('Saved on this phone') : !user ? t('Not signed in') : dirty ? t('Changes waiting to sync') : t('Synced')}</span>
+      <Icon name="chevronRight" />
+    </button>
 
-    <ProfileSection />
-
-    {/* ---------- general ---------- */}
-    <Section title={t('General')}>
-      <SelectRow
-        icon="globe" iconTint="var(--blue)" title={t('Language')}
-        value={S.lang || 'en'} onChange={v => update(s => { s.lang = v })}
-        options={Object.entries(LANGS).map(([k, name]) => ({
-          value: k, label: name,
-          subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't available in this language yet — they stay in English."),
-        }))}
-      />
-      <Row icon="calendar" iconTint="var(--red)" title={t('First day of week')}>
+    <Section title={t('During a workout')}>
+      <SelectRow icon="timer" title={t('Rest timer')} value={S.restSec} onChange={v => update(s => { s.restSec = v })}
+        options={[60, 90, 120, 150, 180].map(v => ({ value: v, label: clock(v) }))} />
+      <Row icon="target" title={t('Effort per set')}>
+        <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
         <Segmented className="seg-inline"
-          options={[{ value: 0, label: t('Sunday') }, { value: 1, label: t('Monday') }]}
-          value={S.weekStart} onChange={v => update(s => { s.weekStart = v })} />
+          options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
+          value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
       </Row>
-      <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>
-        <Segmented className="seg-inline"
-          options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]}
+      <Row icon="bell" title={t('Sounds')}><Switch checked={!!S.sound} onChange={v => update(s => { s.sound = v })} /></Row>
+      {voiceSupported() && <Row icon="play" title={t('Read sets aloud')}>
+        <Switch checked={!!S.voice} onChange={v => { update(s => { s.voice = v || undefined }); if (v) say(t('Voice on')) }} /></Row>}
+      {wakeOK && <Row icon="sun" title={t('Keep screen awake')}><Switch checked={S.keepAwake !== false} onChange={v => update(s => { s.keepAwake = v })} /></Row>}
+      {(user || MOBILE || SUPABASE) && <Row icon="flag" title={t('Notifications')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <NotificationsSheet />)} />}
+    </Section>
+
+    <Section title={t('App')}>
+      <Row icon="moon" title={t('Theme')}>
+        <Segmented className="seg-inline" options={[{ value: 'dark', label: t('Dark') }, { value: 'light', label: t('Light') }]}
+          value={S.theme === 'light' ? 'light' : 'dark'} onChange={v => update(s => { s.theme = v })} />
+      </Row>
+      <Row icon="scale" title={t('Weight unit')}>
+        <Segmented className="seg-inline" options={[{ value: 'kg', label: 'kg' }, { value: 'lb', label: 'lb' }]}
           value={S.unit} onChange={v => v !== S.unit && confirmSheet({
             title: t('Switch to {0}?', v),
             message: t('Every logged weight, plan, goal and weigh-in is converted (100 kg becomes 220.5 lb). Reps and times stay the same.'),
@@ -151,91 +156,41 @@ export default function Settings() {
             }
           })} />
       </Row>
-    </Section>
-
-    {/* ---------- during a workout ---------- */}
-    <Section title={t('During a workout')} footer={wakeOK ? t('The screen stays on while a workout is running, so you don’t have to unlock your phone between sets.') : null}>
-      <SelectRow icon="timer" iconTint="var(--orange)" title={t('Rest timer')}
-        value={S.restSec} onChange={v => update(s => { s.restSec = v })}
-        options={[60, 90, 120, 150, 180].map(v => ({ value: v, label: v + 's' }))} />
-      {(wakeOK || !MOBILE) && (
-        <Row icon="sun" iconTint="var(--yellow)" title={t('Keep screen awake')}
-          subtitle={wakeOK ? null : t('Not supported in this browser.')}>
-          <Switch checked={wakeOK && S.keepAwake !== false} disabled={!wakeOK}
-            onChange={v => update(s => { s.keepAwake = v })} />
-        </Row>
-      )}
-      <Row icon="bell" iconTint="var(--pink)" title={t('Sounds')}>
-        <Switch checked={!!S.sound} onChange={v => update(s => { s.sound = v })} />
-      </Row>
-      {voiceSupported() && <Row icon="bell" iconTint="var(--purple)" title={t('Workout voice')} subtitle={t('Reads your next set and the end of the rest out loud')}>
-        <Switch checked={!!S.voice} onChange={v => { update(s => { s.voice = v || undefined }); if (v) say(t('Voice on')) }} />
-      </Row>}
-      {/* Two names for the same judgement, so the column asks in the scale you already think in.
-          The (i) sits before the control — you read it on the way to the choice, not after it. */}
-      <Row icon="target" iconTint="var(--purple)" title={t('Effort per set')}>
-        <button className="helpbtn" aria-label={t('What are RIR and RPE?')} onClick={effortHelpSheet}><Icon name="info" /></button>
-        <Segmented className="seg-inline"
-          options={[{ value: 'none', label: t('Off') }, { value: 'rir', label: t('RIR') }, { value: 'rpe', label: t('RPE') }]}
-          value={effortOf(S)} onChange={v => update(s => { s.effort = v; delete s.showRir })} />
-      </Row>
-    </Section>
-
-    {(user || MOBILE || SUPABASE) && <NotificationsCard S={S} user={user} update={update} toast={toast} />}
-
-    {/* ---------- appearance ---------- */}
-    <Section title={t('Appearance')} footer={DEMO || MOBILE ? undefined : t('synced with your profile')}>
-      <Row icon="moon" iconTint="var(--indigo)" title={t('Theme')}>
-        <Segmented
-          className="seg-inline"
-          options={[{ value: 'dark', icon: 'moon', label: t('Dark') }, { value: 'light', icon: 'sun', label: t('Light') }]}
-          value={S.theme === 'light' ? 'light' : 'dark'}
-          onChange={v => update(s => { s.theme = v })}
-        />
-      </Row>
+      <SelectRow icon="calendar" title={t('Week starts on')} value={S.weekStart} onChange={v => update(s => { s.weekStart = v })}
+        options={[{ value: 0, label: t('Sunday') }, { value: 1, label: t('Monday') }]} />
       {/* How the muscle map is drawn (lib/profile.js bodyOf). Auto follows Profile › Body. */}
-      <Row icon="figureStrength" iconTint="var(--teal)" title={t('Body diagram')} subtitle={S.bodyPick ? null : t('Auto follows Profile › Body.')}>
-        <Segmented
-          className="seg-inline"
-          options={[{ value: 'auto', label: t('Auto') }, { value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]}
-          value={S.bodyPick || 'auto'}
-          onChange={v => update(s => { s.bodyPick = v === 'auto' ? null : v })}
-        />
-      </Row>
-      <Row icon="palette" iconTint="var(--acc)" title={t('Accent color')} accessory="chevron" onClick={accentSheet}>
-        <span className="swatch" style={{ background: ACCENTS[S.accent] || ACCENTS.lime, width: 24, height: 24 }} />
-      </Row>
+      <SelectRow icon="figureStrength" title={t('Body diagram')} value={S.bodyPick || 'auto'} onChange={v => update(s => { s.bodyPick = v === 'auto' ? null : v })}
+        options={[{ value: 'auto', label: t('Auto') }, { value: 'male', label: t('Male') }, { value: 'female', label: t('Female') }]} />
+      <SelectRow icon="globe" title={t('Language')} value={S.lang || 'en'} onChange={v => update(s => { s.lang = v })}
+        options={Object.entries(LANGS).map(([k, name]) => ({
+          value: k, label: name, subtitle: INSTR_LANGS.includes(k) ? null : t("Exercise instructions aren't available in this language yet — they stay in English."),
+        }))} />
     </Section>
 
-    {/* ---------- data: fill it, bring things over, back it up, wipe it ---------- */}
-    {SUPABASE && user && <Section title={t('AI')}>
-      <Row icon="sparkles" iconTint="var(--indigo)" title={t('Connect your AI')} subtitle={t('Let Claude or ChatGPT read your plan and build routines for you.')} accessory="chevron" onClick={() => nav('/connect-ai')} />
-    </Section>}
-
-    <Section title={t('Data')}>
-      <Row icon="sparkles" iconTint="var(--acc)" title={t('Load starter plan (PPL)')} accessory="chevron" onClick={loadStarterPlan} />
-      <Row icon="shuffle" iconTint="var(--teal)" title={t('Import from another app')}
-        subtitle={t('FitNotes, Strong, Hevy — or body weight from Apple Health')}
-        accessory="chevron" onClick={() => importRef.current.click()} />
-      <Row icon="upload" iconTint="var(--blue)" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
-      <Row icon="download" iconTint="var(--blue)" title={t('Export backup (JSON)')} accessory="chevron" onClick={doExport} />
-      <Row icon="trash" iconTint="var(--red)" title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { replaceState(JSON.parse(JSON.stringify(DEF)), true); nav('/home'); toast(t('All data reset')) } })} />
-      {SUPABASE && user && <Row icon="personCircle" iconTint="var(--red)" title={t('Delete account')} subtitle={t('Removes your account and everything in it from openGym.')} danger
-        onClick={() => deleteAccountSheet({ exportFirst: doExport, onDeleted: () => { nav('/home'); toast(t('Your account was deleted.')) } })} />}
+    <Section title={t('Your data')}>
+      {SUPABASE && user && <Row icon="sparkles" title={t('Connect your AI')} accessory="chevron" onClick={() => nav('/connect-ai')} />}
+      <Row icon="clipboard" title={t('Add Push / Pull / Legs')} accessory="chevron" onClick={loadStarterPlan} />
+      <Row icon="shuffle" title={t('Import from another app')} accessory="chevron" onClick={() => importRef.current.click()} />
+      <Row icon="folder" title={t('Import backup')} accessory="chevron" onClick={() => fileRef.current.click()} />
+      <Row icon="download" title={t('Export backup')} accessory="chevron" onClick={doExport} />
+      {DEMO && <Row icon="reset" title={t('Reset demo data')} accessory="chevron"
+        onClick={() => confirmSheet({ title: t('Reset demo data?'), message: t('Puts the example plan, workouts and weigh-ins back the way they started.'), confirmText: t('Reset'), onConfirm: () => { resetDemo(); nav('/home'); toast(t('Demo data reset')) } })} />}
+      <Row icon="trash" title={t('Reset everything')} danger onClick={() => confirmSheet({ title: t('Reset everything?'), message: t('Deletes your plan, workouts and body weight on this device. This cannot be undone.'), confirmText: t('Delete everything'), danger: true, onConfirm: () => { replaceState(JSON.parse(JSON.stringify(DEF)), true); nav('/home'); toast(t('All data reset')) } })} />
     </Section>
     <input ref={fileRef} type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={doImport} />
     {/* Reset after reading so picking the same file twice still fires onChange. */}
     <input ref={importRef} type="file" accept=".csv,.xml,text/csv,text/xml" style={{ display: 'none' }}
       onChange={ev => { const f = ev.target.files[0]; if (f) importFromApp(f); ev.target.value = '' }} />
 
+    {SUPABASE && <MembersCard />}
+
+    {(MOBILE || DEMO) && <Section><Row icon="rocket" title={t('Self-host openGym')} accessory="chevron" onClick={() => window.open(REPO, '_blank', 'noopener')} /></Section>}
     {/* "Add to Home screen" makes no sense inside the native app */}
-    {!MOBILE && !standalone() && !(user && needsInstall()) && <Section title={t('Tip')}>
-      <Row icon="lightbulb" iconTint="var(--yellow)"
-        title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')}
-        subtitle={t('to install openGym as a full-screen app.') + ' ' + (user ? t('Your data syncs with your profile — sign in anywhere to see it.') : t('Guest data stays on this device — export a backup now and then!'))} />
+    {!MOBILE && !standalone() && !(user && needsInstall()) && <Section title={t('Put it on your Home Screen')}>
+      <Row icon="house" title={IS_ANDROID ? t('In Chrome: ⋮ menu → Add to Home screen') : t('In Safari: Share → Add to Home Screen')} />
     </Section>}
 
-    <div className="dim small" style={{ textAlign: 'center', marginTop: 4, lineHeight: 1.6 }}>
+    <div className="dim small" style={{ textAlign: 'center', lineHeight: 1.6 }}>
       openGym · {t('free & open source (AGPL v3)')}<br />
       <a href="https://github.com/DuarteSantos8/openGym" target="_blank" rel="noopener">source code</a> · exercise data: hasaneyldrm/exercises-dataset (MIT) · media <a href="https://gymvisual.com/" target="_blank" rel="noopener">© Gym visual</a>
       <br />3D: <a href="https://github.com/cihataykas/talktofit-3d-exercises" target="_blank" rel="noopener">TalktoFit 3D Exercises</a>, <a href="https://github.com/devteamdrew/gym3d" target="_blank" rel="noopener">gym3d</a> (MIT)
@@ -257,21 +212,6 @@ const EFFORT_ROWS = [
 // RIR 2 / RPE 8: the row a working set usually lands on — the anchor the others are read
 // against. Not where the stepper starts; + walks up from the bottom of the scale.
 const EFFORT_TYPICAL = 2
-
-function accentSheet() {
-  const cur = useStore.getState().S.accent || 'lime'
-  useUI.getState().openSheet(close => (
-    <>
-      <h3>{t('Accent color')}</h3>
-      <div className="swatch-grid">
-        {Object.entries(ACCENTS).map(([k, c]) => (
-          <button key={k} className={'swatch' + (cur === k ? ' on' : '')} style={{ background: c }} aria-label={k}
-            aria-pressed={cur === k} onClick={() => { close(); useStore.getState().update(s => { s.accent = k }) }} />
-        ))}
-      </div>
-    </>
-  ))
-}
 
 function effortHelpSheet() {
   useUI.getState().openSheet(close => <>
@@ -295,7 +235,9 @@ function effortHelpSheet() {
   </>)
 }
 
-function NotificationsCard({ S, user, update, toast }) {
+function NotificationsSheet() {
+  const S = useStore(s => s.S), user = useStore(s => s.user), update = useStore(s => s.update)
+  const toast = useUI(s => s.toast)
   if (MOBILE) return <MobileReminderCard S={S} update={update} toast={toast} />
   return <PushCard S={S} user={user} update={update} toast={toast} />
 }
@@ -314,13 +256,12 @@ function MobileReminderCard({ S, update, toast }) {
     setReminder({ on })
   }
   return (
-    <Section title={t('Notifications')}
-      footer={S.reminder?.on ? t('Reminds you at this time on days that have a routine planned.') : null}>
-      <Row icon="calendar" iconTint="var(--orange)" title={t('Workout day reminder')}>
+    <Section title={t('Notifications')}>
+      <Row icon="calendar" title={t('Workout day reminder')}>
         <Switch checked={!!S.reminder?.on} onChange={toggle} />
       </Row>
       {S.reminder?.on && (
-        <Row icon="clock" iconTint="var(--purple)" title={t('Reminder time')}>
+        <Row icon="clock" title={t('Reminder time')}>
           <input type="time" className="timef" value={S.reminder?.time || DEF.reminder.time}
             onChange={e => setReminder({ time: e.target.value })} />
         </Row>
@@ -335,12 +276,12 @@ const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Frida
 // Alert types under the master switch. 'day' is S.reminder; the rest live in S.notify (DEF.notify).
 const TYPES = [
   { title: 'Workout alerts', items: [
-    { key: 'rest', icon: 'timer', tint: 'var(--orange)', title: 'Rest timer finished', subtitle: 'When your rest is over and openGym is in the background.' },
-    { key: 'stale', icon: 'play', tint: 'var(--teal)', title: 'Workout left open', subtitle: 'If a started workout has had no new sets for {0} min.' }] },
+    { key: 'rest', icon: 'timer', title: 'Rest timer finished'},
+    { key: 'stale', icon: 'play', title: 'Workout left open'}] },
   { title: 'Reminders', items: [
-    { key: 'day', icon: 'calendar', tint: 'var(--red)', title: 'Workout day reminder', subtitle: 'On days with a routine planned.' },
-    { key: 'streak', icon: 'flame', tint: 'var(--orange)', title: 'Streak saver', subtitle: 'On the last day of a week with no workout yet.' },
-    { key: 'weigh', icon: 'scale', tint: 'var(--teal)', title: 'Weigh-in reminder', subtitle: 'A weekly reminder to log your body weight.' }] }
+    { key: 'day', icon: 'calendar', title: 'Workout day reminder'},
+    { key: 'streak', icon: 'flame', title: 'Streak saver'},
+    { key: 'weigh', icon: 'scale', title: 'Weigh-in reminder'}] }
 ]
 
 function PushCard({ S, user, update, toast }) {
@@ -385,58 +326,56 @@ function PushCard({ S, user, update, toast }) {
     catch (e) { toast(t('Test failed')) }
   }
   const timeRow = (title, value, onChange) => (
-    <Row icon="clock" iconTint="var(--purple)" title={title}>
+    <Row icon="clock" title={title}>
       <input type="time" className="timef" value={value} onChange={e => { if (e.target.value) onChange(e.target.value) }} />
     </Row>
   )
 
-  const FOOTER = { install: t('Notifications on iPhone need iOS 16.4 or later.'), off: t('Choose which alerts you want after turning this on.') }
+  const FOOTER = { install: t('Notifications on iPhone need iOS 16.4 or later.') }
   return <>
     <Section title={t('Notifications')} footer={FOOTER[state]}>
-      {state === 'guest' && <Row icon="key" iconTint="var(--acc)" title={t('Sign in to get notifications')}
+      {state === 'guest' && <Row icon="key" title={t('Sign in to get notifications')}
         subtitle={t('Alerts are sent from your profile, so they work even when openGym is closed.')} />}
       {state === 'install' && <>
-        <Row icon="bell" iconTint="var(--red)" title={t('Add openGym to your Home Screen')}
+        <Row icon="bell" title={t('Add openGym to your Home Screen')}
           subtitle={t('iPhone only sends notifications to apps opened from the Home Screen.')} />
-        <Row icon="upload" iconTint="var(--blue)" title={t('1. Tap Share in Safari')} />
-        <Row icon="plus" iconTint="var(--green)" title={t('2. Choose Add to Home Screen')} />
-        <Row icon="house" iconTint="var(--acc)" title={t('3. Open openGym from the new icon')}
+        <Row icon="upload" title={t('1. Tap Share in Safari')} />
+        <Row icon="plus" title={t('2. Choose Add to Home Screen')} />
+        <Row icon="house" title={t('3. Open openGym from the new icon')}
           subtitle={t('Then come back here and turn notifications on.')} />
       </>}
-      {state === 'oldIos' && <Row icon="bellSlash" iconTint="var(--grey)" title={t('Needs iOS 16.4 or later')}
+      {state === 'oldIos' && <Row icon="bellSlash" title={t('Needs iOS 16.4 or later')}
         subtitle={t('Update your iPhone in Settings → General → Software Update.')} />}
-      {state === 'unsupported' && <Row icon="bellSlash" iconTint="var(--grey)" title={t('Not supported in this browser.')} />}
+      {state === 'unsupported' && <Row icon="bellSlash" title={t('Not supported in this browser.')} />}
       {state === 'denied' && <>
-        <Row icon="bellSlash" iconTint="var(--red)" title={t('Notifications are blocked')}
+        <Row icon="bellSlash" title={t('Notifications are blocked')}
           subtitle={t('You said no when iPhone asked. Only iPhone Settings can undo that.')} />
-        <Row icon="gear" iconTint="var(--grey)" title={t('1. Open the Settings app → Notifications')} />
-        <Row icon="check" iconTint="var(--green)" title={t('2. Tap openGym and turn on Allow Notifications')} />
-        <Row icon="reset" iconTint="var(--blue)" title={t('3. Tap here to check again')} accessory="chevron" onClick={recheck} />
+        <Row icon="gear" title={t('1. Open the Settings app → Notifications')} />
+        <Row icon="check" title={t('2. Tap openGym and turn on Allow Notifications')} />
+        <Row icon="reset" title={t('3. Tap here to check again')} accessory="chevron" onClick={recheck} />
       </>}
-      {(state === 'off' || state === 'on') && <Row icon="bell" iconTint="var(--red)" title={t('Push notifications')}
-        subtitle={t('Get alerts even when openGym is closed.')}>
+      {(state === 'off' || state === 'on') && <Row icon="bell" title={t('Push notifications')}>
         <Switch checked={state === 'on'} disabled={busy} onChange={toggle} />
       </Row>}
     </Section>
 
     {state === 'on' && TYPES.map(g => (
-      <Section key={g.title} title={t(g.title)}
-        footer={g.title === 'Reminders' ? t('Timezone: {0} (auto-detected, updates if you travel).', R.tz || localTZ()) : null}>
+      <Section key={g.title} title={t(g.title)}>
         {g.items.map(it => <Fragment key={it.key}>
-          <Row icon={it.icon} iconTint={it.tint} title={t(it.title)} subtitle={t(it.subtitle, N.staleMin)}>
+          <Row icon={it.icon} title={t(it.title)}>
             <Switch checked={isOn(it.key)} onChange={v => flip(it.key, v)} />
           </Row>
           {/* the streak saver goes out at the reminder time, so that row shows for either */}
           {it.key === 'day' && (R.on || N.streak) && timeRow(t('Reminder time'), R.time || DEF.reminder.time, v => setR({ time: v }))}
           {it.key === 'weigh' && N.weigh && <>
-            <SelectRow icon="calendar" iconTint="var(--blue)" title={t('Day')} value={N.weighDay}
+            <SelectRow icon="calendar" title={t('Day')} value={N.weighDay}
               options={WEEKDAYS.map((d, i) => ({ value: i, label: t(d) }))} onChange={v => setN({ weighDay: v })} />
             {timeRow(t('Time'), N.weighTime, v => setN({ weighTime: v }))}
           </>}
         </Fragment>)}
       </Section>
     ))}
-    {state === 'on' && <div style={{ marginTop: -12, marginBottom: 22 }}><Button size="sm" icon="bell" onClick={test}>{t('Send test notification')}</Button></div>}
+    {state === 'on' && <Button icon="bell" onClick={test}>{t('Send test notification')}</Button>}
   </>
 }
 
@@ -460,14 +399,11 @@ function RegisterInline({ close, setUser, pushState, pullState, toast }) {
   }
   return <>
     <h3>{t('Create your profile')}</h3>
-    <div className="muted small" style={{ marginBottom: 14 }}>{t('Pick a name, then confirm with your device.')}</div>
-    <TextField ref={nameRef} placeholder={t('Your name')} maxLength={40} />
-    {inviteOnly && <>
-      <div style={{ height: 10 }} />
-      <input className="input" placeholder={t('Invite code')} maxLength={40} value={code}
-        onChange={e => setCode(e.target.value.toUpperCase())} style={{ letterSpacing: '.14em', fontWeight: 600, textAlign: 'center' }} />
-      <div className="dim small" style={{ marginTop: 6 }}>{t('This app is invite-only — enter the code you were given.')}</div>
-    </>}
-    <div style={{ height: 12 }} /><Button variant="primary" onClick={go}>{t('Create passkey')}</Button>
+    <div className="fields">
+      <TextField ref={nameRef} placeholder={t('Your name')} maxLength={40} />
+      {inviteOnly && <TextField placeholder={t('Invite code')} maxLength={40} value={code}
+        onChange={e => setCode(e.target.value.toUpperCase())} style={{ letterSpacing: '.14em', textAlign: 'center' }} />}
+    </div>
+    <Button variant="primary" onClick={go}>{t('Create passkey')}</Button>
   </>
 }

@@ -2,7 +2,7 @@ import { Component } from 'react'
 import { useStore } from '../store/useStore.js'
 import { cancelPushes } from '../store/useUI.js'
 import { t } from '../lib/i18n.js'
-import Icon from './Icon.jsx'
+import Buddy from './Buddy.jsx'
 import { Button } from './ui.jsx'
 
 /**
@@ -22,18 +22,16 @@ export default class ErrorBoundary extends Component {
     if (!this.state.failed) return this.props.children
     const active = useStore.getState().S.active
     return (
-      <div className="narrow">
-        <div className="empty" style={{ marginTop: '18vh' }}>
-          <div className="ico"><Icon name="info" /></div>
-          <div style={{ fontWeight: 600, marginBottom: 6 }}>{t('Something went wrong')}</div>
+      <div className="stack" style={{ padding: '8vh 0 0' }}>
+        <div className="empty">
+          <Buddy kind="legs" mood="rest" size={200} />
+          <h2 style={{ marginBottom: 8 }}>{t('Something went wrong')}</h2>
           {t('This screen could not be drawn. Your data is safe on this device.')}
         </div>
         <Button variant="primary" icon="reset" onClick={() => location.reload()}>{t('Reload openGym')}</Button>
         {/* the workout screen has no tab bar, so this is the way out that keeps the workout */}
-        <div style={{ height: 8 }} />
         <Button icon="house" onClick={() => { location.hash = '#/home'; location.reload() }}>{t('Home')}</Button>
         {active && <>
-          <div style={{ height: 8 }} />
           <Button variant="danger" icon="trash" onClick={() => {
             useStore.getState().update(s => { s.active = null })
             cancelPushes().finally(() => location.reload())

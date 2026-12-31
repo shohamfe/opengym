@@ -25,17 +25,17 @@ export default function ProfileSection() {
     setP({ sex: v, ...(v === 'female' ? {} : { preg: null }) })
     if (v === 'female' && !P.preg) ui().toast(t('Pregnancy marks can be turned on in Profile › Pregnancy'))
   }
-  return <Section title={t('Profile')} footer={t('Used for the body diagram, exercise pictures and pregnancy marks. Stored in your account.')}>
-    <Row icon="person" iconTint="var(--blue)" title={t('Name')} value={P.name || t('Not set')} accessory="chevron"
+  return <Section>
+    <Row icon="person" title={t('Name')} value={P.name || t('Not set')} accessory="chevron"
       onClick={() => ui().openSheet(close => <NameSheet close={close} name={P.name} />)} />
-    <SelectRow icon="figureStrength" iconTint="var(--teal)" title={t('Body')} value={P.sex} onChange={setSex}
+    <SelectRow icon="figureStrength" title={t('Body')} value={P.sex} onChange={setSex}
       options={[{ value: 'female', label: t('Female') }, { value: 'male', label: t('Male') }, { value: 'na', label: t('Not set') }]} />
-    <Row icon="scale" iconTint="var(--teal)" title={t('Weight')} value={bw ? fmtNum(bw.w) + ' ' + S.unit : t('Not set')} accessory="chevron" onClick={() => bwSheet()} />
-    <Row icon="target" iconTint="var(--purple)" title={t('Height')} value={heightTxt} accessory="chevron"
+    <Row icon="scale" title={t('Weight')} value={bw ? fmtNum(bw.w) + ' ' + S.unit : t('Not set')} accessory="chevron" onClick={() => bwSheet()} />
+    <Row icon="target" title={t('Height')} value={heightTxt} accessory="chevron"
       onClick={() => ui().openSheet(close => <HeightSheet close={close} cm={P.heightCm} unit={S.unit} />)} />
-    <SelectRow icon="barbell" iconTint="var(--orange)" title={t('Training')} value={P.exp} onChange={v => setP({ exp: v })}
+    <SelectRow icon="barbell" title={t('Training')} value={P.exp} onChange={v => setP({ exp: v })}
       options={TRAINING()} empty={t('Not set')} />
-    {P.sex === 'female' && <Row icon="heart" iconTint="var(--pink)" title={t('Pregnancy')} accessory="chevron"
+    {P.sex === 'female' && <Row icon="heart" title={t('Pregnancy')} accessory="chevron"
       value={wk != null ? t('Week {0}', Math.max(0, wk)) : t('Off')}
       onClick={() => ui().openSheet(close => <PregSheet close={close} preg={P.preg} />)} />}
   </Section>

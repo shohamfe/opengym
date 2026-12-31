@@ -13,7 +13,8 @@ import { pregOf, labelOf, reasonOf } from './lib/pregnancy.js'
 import { exercisePicker, customExSheet } from './sheets.jsx'
 import { Thumb } from './components/Media.jsx'
 import Icon from './components/Icon.jsx'
-import { Button, Switch, Row, Section, TextArea } from './components/ui.jsx'
+import Buddy from './components/Buddy.jsx'
+import { Button, Switch, Row, TextArea } from './components/ui.jsx'
 
 const S = () => useStore.getState().S
 const ui = () => useUI.getState()
@@ -28,9 +29,8 @@ async function copyText(text, done) {
 function ManualCopy({ text, close }) {
   return <>
     <h3>{t('Copy this prompt')}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Copying was blocked. Select all of the text, copy it, then paste it into your AI chat.')}</div>
+    <div className="muted shead">{t('Copying was blocked. Select all of the text, copy it, then paste it into your AI chat.')}</div>
     <TextArea readOnly rows={10} value={text} onFocus={e => e.target.select()} />
-    <div style={{ height: 12 }} />
     <Button onClick={close}>{t('Done')}</Button>
   </>
 }
@@ -46,9 +46,7 @@ function startCopy() {
     <h3 style={{ marginBottom: 8 }}>{t('Before you copy')}</h3>
     <div className="muted" style={{ marginBottom: 18, lineHeight: 1.5 }}>{t('This prompt includes your pregnancy week and profile. It goes to the AI app you paste it into.')}</div>
     <Button variant="primary" onClick={() => { try { localStorage.setItem(SEEN, '1') } catch (e) { /* */ } close(); copyPrompt(false) }}>{t('Continue')}</Button>
-    <div style={{ height: 8 }} />
     <Button onClick={() => { close(); copyPrompt(true) }}>{t('Remove pregnancy info')}</Button>
-    <div style={{ height: 8 }} />
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </div>, { kind: 'center' })
 }
@@ -58,19 +56,19 @@ export const aiSheet = () => ui().openSheet(close => <AiSheet close={close} />)
 
 function AiSheet({ close }) {
   const st = useStore(s => s.S)
-  const preg = !!pregOf(st)
   return <>
-    <h3>{t('Build with AI')}</h3>
-    <div className="muted small" style={{ marginBottom: 14 }}>{t('Use your own Claude, ChatGPT or Gemini. It’s free for you and for us.')}</div>
-    <Section footer={preg
+    <Buddy kind="push" size={130} style={{ margin: '-4px auto 0' }} />
+    <h3 style={{ textAlign: 'center' }}>{t('Build with AI')}</h3>
+    <p className="muted shead" style={{ textAlign: 'center' }}>{t('Tell it your goal, days and equipment. It builds the plan, you approve it.')}</p>
+    <Button variant="primary" onClick={() => { close(); nav('/connect-ai') }}>{t('Connect your AI')}</Button>
+    <div className="sect-b" style={{ marginTop: 10 }}>
+      <Row icon="clipboard" title={t('Copy prompt for your AI')} accessory="chevron" onClick={startCopy} />
+      <Row icon="download" title={t('Paste plan from AI')} accessory="chevron" onClick={() => { close(); pasteSheet() }} />
+    </div>
+    {/* what leaves the phone with the prompt: said before it is copied */}
+    <p className="sect-f" style={{ textAlign: 'center' }}>{pregOf(st)
       ? t('Shared with your AI: body, pregnancy week, training level, equipment and your routines.')
-      : t('Shared with your AI: body, training level, equipment and your routines.')}>
-      <Row icon="clipboard" title={t('Copy prompt for your AI')} subtitle={t('Paste it into a new chat and plan together.')} accessory="chevron" onClick={startCopy} />
-      <Row icon="download" title={t('Paste plan from AI')} subtitle={t('You check every exercise before anything is added.')} accessory="chevron" onClick={() => { close(); pasteSheet() }} />
-    </Section>
-    <Section title={t('Connect your AI')} footer={t('Claude: works on the free plan (add as a connector). ChatGPT: paid plan, on the web, experimental.')}>
-      <Row icon="link" title={t('Connect your AI')} accessory="chevron" onClick={() => { close(); nav('/connect-ai') }} />
-    </Section>
+      : t('Shared with your AI: body, training level, equipment and your routines.')}</p>
   </>
 }
 
@@ -98,17 +96,16 @@ function PasteSheet({ close }) {
   }
   return <>
     <h3>{t('Paste plan from AI')}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Paste your AI’s whole reply. The app finds the plan in it.')}</div>
+    <div className="muted shead">{t('Paste your AI’s whole reply. The app finds the plan in it.')}</div>
     <TextArea rows={8} value={text} onChange={e => { setText(e.target.value); setErr(null) }} placeholder={t('Paste here')} aria-label={t('Paste plan from AI')} />
-    {canRead && <><div style={{ height: 8 }} /><Button icon="clipboard" onClick={paste}>{t('Paste')}</Button></>}
-    {err && <div className="exnote" role="alert" style={{ marginTop: 12, borderLeft: '3px solid var(--red)', color: 'var(--label)' }}>
+    {canRead && <><Button icon="clipboard" onClick={paste}>{t('Paste')}</Button></>}
+    {err && <div className="exnote bad" role="alert" style={{ marginTop: 12 }}>
       {t(ERR[err])}
       {err === 'none' && <div className="row" style={{ gap: 8, marginTop: 8, alignItems: 'center' }}>
         <i className="grow">“{t(ASK_JSON)}”</i>
         <Button size="sm" variant="tinted" style={{ width: 'auto' }} onClick={() => copyText(t(ASK_JSON), t('Copied'))}>{t('Copy')}</Button>
       </div>}
     </div>}
-    <div style={{ height: 12 }} />
     <Button variant="primary" onClick={check} disabled={!text.trim()}>{t('Check plan')}</Button>
   </>
 }
@@ -171,13 +168,8 @@ function Review({ m, count, close }) {
       {byName.map((row, i) => <div key={i} className="small dim" style={{ padding: '3px 0' }}>{row.ai.name} → <span className="capitalize">{EXIDX[row.pick]?.n}</span></div>)}
     </details>}
 
-    {days > 0 && <div className="row between" style={{ padding: '10px 2px', borderTop: '1px solid var(--sep)', borderBottom: '1px solid var(--sep)', margin: '14px 0 16px', gap: 12 }}>
-      <div><div className="tt" style={{ fontSize: 15 }}>{t('Use this weekly schedule')}</div><div className="small dim">{t('Replaces your current Mon–Sun assignments.')}</div></div>
-      <Switch checked={schedule} onChange={setSchedule} />
-    </div>}
-    <div style={{ height: 8 }} />
+    {days > 0 && <div><Row icon="calendar" title={t('Use this weekly schedule')} subtitle={t('Replaces your current Mon–Sun assignments.')}><Switch checked={schedule} onChange={setSchedule} /></Row></div>}
     <Button variant="primary" onClick={apply} disabled={open > 0}>{open > 0 ? t('Resolve {0} more', open) : t('Add to my plan')}</Button>
-    <div style={{ height: 8 }} />
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
 }
@@ -212,7 +204,7 @@ function CheckRow({ row, v, st, set }) {
             {id === x && <Icon name="check" className="accent" />}
           </div>)}
         </div>}
-        {lab === 'avoid' && !v.keep && <div className="exnote" role="alert" style={{ marginTop: 8, borderLeft: '3px solid var(--red)', color: 'var(--label)' }}>
+        {lab === 'avoid' && !v.keep && <div className="exnote bad" role="alert" style={{ marginTop: 8 }}>
           <span className="capitalize">{EXIDX[id]?.n}</span>: {t('Usually avoided in pregnancy')}{reasonOf(id, st) ? ': ' + t(reasonOf(id, st)) : ''}
           <div className="row" style={{ gap: 8, marginTop: 8 }}>
             <Button size="sm" variant="tinted" icon="shuffle" onClick={swap}>{t('Swap')}</Button>

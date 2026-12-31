@@ -4,14 +4,14 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { EXIDX } from '../lib/exercises.js'
-import { fmtNum, fmtDate, fmtVol, todayISO, isoOf } from '../lib/format.js'
+import { fmtNum, fmtDate, todayISO, isoOf } from '../lib/format.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { confirmSheet } from '../sheets.jsx'
 import { strengthBalance, monthRecap } from '../lib/extras.js'
 import { photoList, photoAdd, photoDel, shrinkImage } from '../lib/photos.js'
 import LineChart from '../components/LineChart.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button, NumberField, SelectRow } from '../components/ui.jsx'
+import { Button, NumberField, Segmented, optionSheet } from '../components/ui.jsx'
 
 /* ---------- body measurements ---------- */
 export const MEASURES = ['chest', 'waist', 'hips', 'arm', 'thigh', 'calf', 'neck']
@@ -24,6 +24,7 @@ function MeasureSheet({ close }) {
   ;(st.measures || []).forEach(m => MEASURES.forEach(k => { if (m[k] > 0) last[k] = m[k] }))
   const cur = (st.measures || []).find(m => m.d === today) || {}
   const [v, setV] = useState(() => Object.fromEntries(MEASURES.map(k => [k, cur[k] ?? null])))
+  const set = (k, x) => setV(o => ({ ...o, [k]: x == null ? null : Math.max(0, Math.round(x * 10) / 10) }))
   const save = () => {
     const row = { d: today }
     MEASURES.forEach(k => { if (v[k] > 0) row[k] = Math.round(v[k] * 10) / 10 })
@@ -34,15 +35,16 @@ function MeasureSheet({ close }) {
     })
     close()
   }
+  // the last number shows faintly until you touch the row: only what you measured is saved
   return <>
-    <h3>{t('Body measurements')}</h3>
-    <div className="muted small" style={{ marginBottom: 12 }}>{t('Today')}, {fmtDate(today, true)} · cm. {t('Leave blank what you did not measure.')}</div>
-    {MEASURES.map(k => <div key={k} className="row between" style={{ padding: '6px 0', borderBottom: 'var(--hair) solid var(--sep)' }}>
-      <span>{t(MNAME[k])}{last[k] ? <span className="dim small"> · {t('last')} {fmtNum(last[k])}</span> : null}</span>
-      <NumberField nullable value={v[k]} onChange={x => setV(o => ({ ...o, [k]: x }))} className="mfield" aria-label={t(MNAME[k])} inputMode="decimal" style={{ width: 90, textAlign: 'end' }} />
+    <h3>{t('Measurements')}</h3>
+    {MEASURES.map(k => <div key={k} className="lrow meas">
+      <span className="lrow-m">{t(MNAME[k])}</span>
+      <button className="iconbtn" aria-label={t('Decrease {0}', t(MNAME[k]))} onClick={() => set(k, (v[k] ?? last[k] ?? 0) - 0.5)}><Icon name="minus" /></button>
+      <NumberField nullable value={v[k]} onChange={x => set(k, x)} className="d" aria-label={t(MNAME[k]) + ' (cm)'} placeholder={last[k] ? fmtNum(last[k]) : '–'} />
+      <button className="iconbtn" aria-label={t('Increase {0}', t(MNAME[k]))} onClick={() => set(k, (v[k] ?? last[k] ?? 0) + 0.5)}><Icon name="plus" /></button>
     </div>)}
-    <div style={{ height: 14 }} />
-    <Button variant="primary" onClick={save}>{t('Save')}</Button>
+    <div className="sheet-foot"><Button variant="primary" onClick={save}>{t('Save')}</Button></div>
   </>
 }
 
@@ -50,22 +52,18 @@ export function MeasuresCard({ S }) {
   const rows = S.measures || []
   const has = MEASURES.filter(k => rows.some(m => m[k] > 0))
   const [k, setK] = useState(null)
-  const cur = has.includes(k) ? k : has[0]
-  const pts = cur ? rows.filter(m => m[cur] > 0).map(m => ({ t: new Date(m.d + 'T12:00:00').getTime(), y: m[cur], d: m.d })) : []
-  const delta = pts.length > 1 ? Math.round((pts[pts.length - 1].y - pts[0].y) * 10) / 10 : null
-  return <div className="card">
-    <div className="row between" style={{ marginBottom: 8 }}>
-      <h2 style={{ margin: 0 }}>{t('Body measurements')}</h2>
-      <Button size="sm" icon="plus" onClick={() => useUI.getState().openSheet(close => <MeasureSheet close={close} />)}>{t('Log')}</Button>
-    </div>
-    {cur ? <>
-      {has.length > 1 && <div className="sect-b" style={{ marginBottom: 10 }}>
-        <SelectRow title={t('Measurement')} sheetTitle={t('Body measurements')} value={cur} onChange={setK} options={has.map(x => ({ value: x, label: t(MNAME[x]) }))} />
-      </div>}
-      <div className="chart"><LineChart points={pts} h={140} unit="cm" color="var(--purple)" /></div>
-      {delta !== null && <div className="small dim" style={{ marginTop: 6 }}>{t('Since {0}:', fmtDate(pts[0].d, true))} <b>{delta > 0 ? '+' : ''}{fmtNum(delta)} cm</b></div>}
-    </> : <div className="muted small">{t('Waist, chest, arms… log them once a month and watch the curve.')}</div>}
-  </div>
+  const ptsOf = k => rows.filter(m => m[k] > 0).map(m => ({ t: new Date(m.d + 'T12:00:00').getTime(), y: m[k], d: m.d }))
+  return <section className="card">
+    <div className="row between"><h2 style={{ margin: 0 }}>{t('Measurements')}</h2>
+      <Button size="sm" variant="ink" icon="plus" onClick={() => useUI.getState().openSheet(close => <MeasureSheet close={close} />)}>{t('Log')}</Button></div>
+    {has.length > 0 && <div className="tiles" style={{ marginTop: 16 }}>{has.map(x => {
+      const p = ptsOf(x), d = Math.round((p[p.length - 1].y - p[0].y) * 10) / 10
+      return <button key={x} className={'tile' + (k === x ? ' on' : '')} aria-expanded={k === x} onClick={() => setK(k === x ? null : x)}>
+        <span className="l">{t(MNAME[x])}</span><span className="v">{fmtNum(p[p.length - 1].y)}<small> cm</small></span>
+        <span className="small muted">{p.length > 1 ? t('{0} since {1}', signed(d), fmtDate(p[0].d)) : fmtDate(p[0].d)}</span></button>
+    })}</div>}
+    {k && has.includes(k) && <div className="chart" style={{ marginTop: 16 }}><LineChart points={ptsOf(k)} h={150} unit="cm" /></div>}
+  </section>
 }
 
 /* ---------- progress photos (kept on this phone only) ---------- */
@@ -83,20 +81,18 @@ export function PhotosCard() {
   const del = p => confirmSheet({ title: t('Delete this photo?'), confirmText: t('Delete'), danger: true, onConfirm: () => photoDel(p.id).then(reload) })
   if (!list) return null
   const first = list[0], last = list[list.length - 1]
-  return <div className="card">
-    <div className="row between" style={{ marginBottom: 8 }}>
-      <h2 style={{ margin: 0 }}>{t('Progress photos')}</h2>
-      <label className="btn sm tinted" style={{ cursor: 'pointer' }}><Icon name="plus" />{t('Add')}
-        <input type="file" accept="image/*" hidden onChange={add} /></label>
-    </div>
-    <div className="small dim" style={{ marginBottom: 10 }}>{t('Saved on this phone only. They are not synced or backed up.')}</div>
-    {list.length > 1 && <Button size="sm" variant="tinted" onClick={() => setCmp(!cmp)} style={{ marginBottom: 10 }}>{cmp ? t('All photos') : t('Before and after')}</Button>}
+  const file = <input type="file" accept="image/*" hidden onChange={add} />
+  return <section className="card">
+    <div className="row between"><h2 style={{ margin: 0 }}>{t('Progress photos')}</h2>
+      {list.length > 0 && <label className="btn sm ink" style={{ cursor: 'pointer' }}><Icon name="plus" />{t('Add')}{file}</label>}</div>
+    {!list.length && <label className="addphoto"><Icon name="camera" />{t('Add your first photo')}{file}</label>}
+    {list.length > 1 && <Segmented className="ph-seg" value={cmp} onChange={setCmp} options={[{ value: false, label: t('All photos') }, { value: true, label: t('Before and after') }]} />}
     {cmp && list.length > 1
       ? <div className="photo-cmp">{[first, last].map(p => <figure key={p.id}><img src={p.url} alt={fmtDate(p.d, true)} /><figcaption className="small muted">{fmtDate(p.d, true)}</figcaption></figure>)}</div>
-      : list.length ? <div className="photo-grid">{[...list].reverse().map(p => <button key={p.id} className="photo-cell" onClick={() => del(p)} aria-label={t('Delete photo from {0}', fmtDate(p.d, true))}>
-        <img src={p.url} alt="" /><span className="small">{fmtDate(p.d, true)}</span></button>)}</div>
-      : <div className="muted small">{t('Same spot, same light, every few weeks. The mirror forgets; the photos don’t.')}</div>}
-  </div>
+      : list.length > 0 && <div className="photo-grid" style={{ marginTop: list.length > 1 ? 0 : 16 }}>{[...list].reverse().map(p => <button key={p.id} className="photo-cell" onClick={() => del(p)} aria-label={t('Delete photo from {0}', fmtDate(p.d, true))}>
+        <img src={p.url} alt="" /><span>{fmtDate(p.d, true)}</span></button>)}</div>}
+    <p className="small muted" style={{ textAlign: 'center', marginTop: 12 }}>{t('Photos stay on this phone')}</p>
+  </section>
 }
 
 /* ---------- strength balance ---------- */
@@ -104,32 +100,31 @@ export function BalanceCard({ S }) {
   const rows = strengthBalance(S)
   if (!rows) return null
   const lag = rows.filter(r => r.behind).sort((a, b) => a.pct - b.pct)[0]
-  return <div className="card">
-    <h2>{t('Strength balance')}</h2>
-    <div className="small" style={{ marginBottom: 10 }}>{lag
+  return <section className="card">
+    <h2 style={{ marginBottom: 6 }}>{t('Strength balance')}</h2>
+    <p className="muted">{lag
       ? t('{0} is lagging: about {1} to catch up', t(lag.name), fmtNum(lag.gap) + ' ' + S.unit)
-      : t('Your main lifts are in balance')}</div>
-    {rows.map(r => <div key={r.key} style={{ marginBottom: 8 }}>
-      <div className="row between small"><span>{t(r.name)}</span><span className="muted">{fmtNum(r.e1rm)} {S.unit} · {r.pct}%</span></div>
-      <div className="bal-bar"><span style={{ width: r.pct + '%', background: r.behind ? 'var(--orange)' : 'var(--acc)' }} /></div>
-    </div>)}
-    <div className="small dim" style={{ marginTop: 6 }}>{t('Estimated 1RMs from the last 4 months against classic proportions: squat 100%, deadlift 120%, bench 75%, row 52%, overhead press 45%.')}</div>
-  </div>
+      : t('Your main lifts are in balance')}</p>
+    <div className="mrows">{rows.map(r => <BarRow key={r.key} name={t(r.name)} value={fmtNum(r.e1rm) + ' ' + S.unit} pct={r.pct} color={r.behind ? 'var(--hard)' : undefined} />)}</div>
+  </section>
 }
+export const BarRow = ({ name, value, pct, color }) => <div className="mrow"><p><span>{name}</span><span>{value}</span></p><span className="bar"><i style={{ width: pct + '%', background: color }} /></span></div>
+export const signed = n => (n > 0 ? '+' : '') + fmtNum(n)
 
 /* ---------- month recap ---------- */
 const ymOf = d => isoOf(d).slice(0, 7)
 function prevYM() { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - 1); return ymOf(d) }
 const monthName = ym => new Date(ym + '-15T12:00:00').toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
 
+const INK = '#17141f'
 function drawRecap(S, ym, r) {
   const c = document.createElement('canvas'); c.width = 1080; c.height = 1350
   const g = c.getContext('2d')
   const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim()
-  g.fillStyle = '#0b0b0c'; g.fillRect(0, 0, 1080, 1350)
-  g.fillStyle = css('--acc') || '#30d158'
-  g.font = '600 44px system-ui, sans-serif'; g.fillText('openGym', 90, 140)
-  g.fillStyle = '#fff'; g.font = '700 96px system-ui, sans-serif'; g.fillText(monthName(ym), 90, 270)
+  g.fillStyle = css('--sky'); g.fillRect(0, 0, 1080, 1350)
+  g.fillStyle = INK
+  g.font = '700 44px Figtree, sans-serif'; g.fillText('openGym', 90, 140)
+  g.font = '900 104px Gabarito, sans-serif'; g.fillText(monthName(ym), 90, 270)
   const cells = [
     [r.n, t('Workouts')], [r.sets, t('Sets')],
     [fmtNum(r.vol), t('Volume') + ' (' + S.unit + ')'], [Math.round(r.min / 60 * 10) / 10 + ' h', t('Time trained')],
@@ -137,12 +132,12 @@ function drawRecap(S, ym, r) {
   ]
   cells.forEach(([v, l], i) => {
     const x = 90 + (i % 2) * 460, y = 460 + Math.floor(i / 2) * 230
-    g.fillStyle = '#fff'; g.font = '700 110px system-ui, sans-serif'; g.fillText(String(v), x, y)
-    g.fillStyle = '#9a9aa0'; g.font = '500 40px system-ui, sans-serif'; g.fillText(l, x, y + 60)
+    g.font = '900 124px Gabarito, sans-serif'; g.fillText(String(v), x, y)
+    g.font = '600 40px Figtree, sans-serif'; g.fillText(l, x, y + 60)
   })
   if (r.topEx) {
-    g.fillStyle = '#9a9aa0'; g.font = '500 40px system-ui, sans-serif'; g.fillText(t('Most trained'), 90, 1180)
-    g.fillStyle = '#fff'; g.font = '600 54px system-ui, sans-serif'; g.fillText(((EXIDX[r.topEx] || {}).n || '').replace(/^./, ch => ch.toUpperCase()), 90, 1250, 900)
+    g.font = '600 40px Figtree, sans-serif'; g.fillText(t('Most trained'), 90, 1180)
+    g.font = '800 60px Gabarito, sans-serif'; g.fillText(((EXIDX[r.topEx] || {}).n || '').replace(/^./, ch => ch.toUpperCase()), 90, 1250, 900)
   }
   return new Promise(res => c.toBlob(res, 'image/png'))
 }
@@ -157,19 +152,16 @@ export function RecapCard({ S }) {
     if (navigator.canShare && navigator.canShare({ files: [file] })) return navigator.share({ files: [file] }).catch(() => {})
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click()
   }
-  return <div className="card">
-    <div className="row between" style={{ marginBottom: 8 }}>
-      <h2 style={{ margin: 0 }}>{t('Month recap')}</h2>
-      <Button size="sm" icon="upload" disabled={!r.n} onClick={share}>{t('Share')}</Button>
+  const name = m => new Date(m + '-15T12:00:00').toLocaleDateString(dateLocale(), { month: 'long' })
+  return <section className="card sky recap">
+    <div className="row between">
+      <button className="row" style={{ gap: 6 }} aria-label={t('Month recap') + ', ' + name(ym)} onClick={() => optionSheet({ title: t('Month recap'), value: ym, onChange: setYm, options: months.map(m => ({ value: m, label: monthName(m) })) })}>
+        <h2>{name(ym)}</h2><Icon name="chevronDown" /></button>
+      <button className="iconbtn" disabled={!r.n} onClick={share} aria-label={t('Share')}><Icon name="upload" /></button>
     </div>
-    <div className="sect-b" style={{ marginBottom: 10 }}>
-      <SelectRow title={t('Month')} sheetTitle={t('Month recap')} value={ym} onChange={setYm} options={months.map(m => ({ value: m, label: monthName(m) }))} />
-    </div>
-    {r.n ? <div className="tiles">
-      <div className="tile"><div className="l">{t('Workouts')}</div><div className="v">{r.n}</div></div>
-      <div className="tile"><div className="l">{t('Sets')}</div><div className="v">{r.sets}</div></div>
-      <div className="tile"><div className="l">{t('Volume')}</div><div className="v" style={{ fontSize: 22 }}>{fmtVol(r.vol, S.unit)}</div></div>
-      <div className="tile"><div className="l">{t('PRs')}</div><div className="v">{r.prs}</div></div>
-    </div> : <div className="muted small">{t('No workouts in {0} yet.', monthName(ym))}</div>}
-  </div>
+    <div className="recap-n">{[
+      [r.n, t(r.n === 1 ? 'workout' : 'workouts')], [Math.round(r.min / 6) / 10, t('hours')],
+      [r.vol >= 10000 ? fmtNum(r.vol / 1000) + 'k' : fmtNum(r.vol), t('{0} lifted', S.unit)], [r.prs, t(r.prs === 1 ? 'personal record' : 'personal records')],
+    ].map(([v, l]) => <p key={l}><span className="d">{v}</span>{l}</p>)}</div>
+  </section>
 }

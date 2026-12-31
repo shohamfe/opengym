@@ -1,21 +1,17 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { EXDB, BODYPARTS, allExercises, searchExercises, equipmentOf } from '../lib/exercises.js'
+import { BODYPARTS, allExercises, searchExercises, equipmentOf } from '../lib/exercises.js'
 import { bestWeightFor } from '../lib/history.js'
 import { fmtNum } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { Thumb, MachineNo } from '../components/Media.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
 import Icon from '../components/Icon.jsx'
-import { Button } from '../components/ui.jsx'
+import Buddy from '../components/Buddy.jsx'
+import { Button, SearchField, optionSheet } from '../components/ui.jsx'
 import { PgBadge } from '../components/Pregnancy.jsx'
 
-// Only exercises that actually have a picture to play (the pregnancy built-ins partly don't).
-const ANIMATED = EXDB.filter(e => e.gif || e.wg).length
-
 export default function Library() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')
@@ -26,37 +22,31 @@ export default function Library() {
   // Drop the equipment filter if the search narrowed it away, so you never hit a dead end.
   const eqOn = eqOpts.includes(eq) ? eq : ''
   const f = eqOn ? base.filter(e => e.eq === eqOn) : base
+  const search = v => { setQ(v); setShown(40) }
+  const part = b => { setBp(b); setEq(''); setShown(40) }
 
-  return <>
-    <div className="hdr"><div><h1>{t('Exercises')}</h1><div className="sub">{t('{0} exercises with animations', ANIMATED)}</div></div>
-      <button className="iconbtn" onClick={() => nav('/settings')} aria-label={t('Settings')}><Icon name="gear" /></button></div>
-    <div className="search" style={{ marginBottom: 10 }}><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7" /><path d="m21 21-4.3-4.3" /></svg>
-      <input className="input" autoCorrect="off" autoCapitalize="off" spellCheck={false} placeholder={t('Search…')} value={q} onChange={e => { setQ(e.target.value); setShown(40) }} /></div>
-    <div className="chips" style={{ marginBottom: eqOpts.length > 1 ? 8 : 12 }}>
-      <button className={'chip nocap' + (!bp ? ' on' : '')} onClick={() => { setBp(''); setEq(''); setShown(40) }}>{t('All')}</button>
-      {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} onClick={() => { setBp(b); setEq(''); setShown(40) }}>{t(b)}</button>)}
+  return <div className="col" style={{ gap: 12 }}>
+    <div className="hdr" style={{ margin: '4px 0 6px' }}><h1>{t('Exercises')}</h1></div>
+    <SearchField autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-label={t('Search')} placeholder={t('Name or machine number')}
+      value={q} onChange={e => search(e.target.value)} onClear={() => search('')} />
+    <div className="chips">
+      {eqOpts.length > 1 && <button className={'chip' + (eqOn ? ' on' : '')} onClick={() => optionSheet({ title: t('Equipment'), value: eqOn, onChange: v => { setEq(v); setShown(40) },
+        options: [{ value: '', label: t('Any equipment') }, ...eqOpts.map(x => ({ value: x, label: <span className="capitalize">{t(x)}</span> }))] })}><Icon name="filter" />{eqOn ? t(eqOn) : t('Equipment')}</button>}
+      <button className={'chip nocap' + (!bp ? ' on' : '')} aria-pressed={!bp} onClick={() => part('')}>{t('All')}</button>
+      {BODYPARTS.map(b => <button key={b} className={'chip' + (bp === b ? ' on' : '')} aria-pressed={bp === b} onClick={() => part(b)}>{t(b)}</button>)}
     </div>
-    {eqOpts.length > 1 && <div className="chips" style={{ marginBottom: 12 }}>
-      <button className={'chip nocap' + (!eqOn ? ' on' : '')} onClick={() => { setEq(''); setShown(40) }}>{t('Any equipment')}</button>
-      {eqOpts.map(x => <button key={x} className={'chip' + (eqOn === x ? ' on' : '')} onClick={() => { setEq(x); setShown(40) }}>{t(x)}</button>)}
-    </div>}
-    <div className="list">
-      {f.slice(0, shown).map(e => {
-        const best = bestWeightFor(S, e.id)
-        return <div key={e.id} className="item" onClick={() => exerciseDetailSheet(e)}>
+    {f.length ? <div className="sect-b">{f.slice(0, shown).map(e => {
+      const best = bestWeightFor(S, e.id)
+      return <div key={e.id} className="row" style={{ gap: 0 }}>
+        <button className="lrow tap exrow" onClick={() => exerciseDetailSheet(e)}>
           <Thumb ex={e} />
-          <div className="grow"><div className="tt capitalize">{e.n}</div><div className="ss capitalize"><PgBadge id={e.id} /><MachineNo id={e.id} />{t(e.tg || e.bp)} · {t(e.eq)}</div></div>
-          {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
-          <Button size="sm" variant="ghost" icon="plus" onClick={ev => { ev.stopPropagation(); addToRoutineSheet(e) }}>{t('Plan')}</Button>
-        </div>
-      })}
-      {f.length === 0 && <div className="empty"><div className="ico"><Icon name="magnifier" /></div>{t('No match')}</div>}
-      {/* after the results: it used to push the first match down to y≈320 */}
-      <div className="item" onClick={() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim())}>
-        <div className="thumb thumb-x"><Icon name="sparkles" /></div>
-        <div className="grow"><div className="tt">{t('Create your own exercise')}</div><div className="ss">{t('name + body part, no animation')}</div></div><Icon name="plus" className="chev" />
+          <span className="lrow-m"><span className="lrow-t exn">{e.n}</span><span className="lrow-s tags"><PgBadge id={e.id} /><MachineNo id={e.id} /><span className="exn">{t(e.tg || e.bp)}, {t(e.eq)}</span></span></span>
+          {best > 0 && <b className="d" style={{ fontSize: 18 }} aria-label={t('Best') + ' ' + fmtNum(best) + ' ' + S.unit}>{fmtNum(best)}</b>}
+        </button>
+        <button className="addb" aria-label={t('Add {0} to a workout', e.n)} onClick={() => addToRoutineSheet(e)}><Icon name="plus" /></button>
       </div>
-    </div>
-    {f.length > shown && <><div style={{ height: 10 }} /><Button onClick={() => setShown(s => s + 40)}>{t('Show more')}</Button></>}
-  </>
+    })}</div> : <div className="empty"><Buddy kind="pull" mood="rest" size={190} /><h2>{t('Nothing called “{0}”', q.trim())}</h2></div>}
+    {f.length > shown && <Button onClick={() => setShown(s => s + 40)}>{t('Show more')}</Button>}
+    <Button icon="plus" onClick={() => customExSheet(null, ex => exerciseDetailSheet(ex), q.trim())}>{t('Create your own exercise')}</Button>
+  </div>
 }

@@ -42,15 +42,15 @@ export function MembersCard() {
   })
 
   return <>
-    <Section title={t('Members & invites')} footer={t('Only you see this card. Codes are shown once; only a fingerprint of each is stored.')}>
-      <Row icon="sparkles" iconTint="var(--acc)" title={t('Create invite code')} accessory="chevron" onClick={newInvite} />
-      {invites.map(i => <Row key={i.id} icon="key" iconTint={i.status === 'open' ? 'var(--green)' : 'var(--grey)'}
+    <Section title={t('Members & invites')}>
+      <Row icon="sparkles" title={t('Create invite code')} accessory="chevron" onClick={newInvite} />
+      {invites.map(i => <Row key={i.id} icon="key"
         title={i.note || i.email || t('Invite')}
         subtitle={[t(STATUS[i.status] || i.status), i.status === 'used' ? i.used_by_email : i.status === 'open' ? t('until {0}', day(i.expires_at)) : day(i.created_at)].filter(Boolean).join(' · ')}
         accessory={i.status === 'open' ? 'chevron' : 'none'} onClick={i.status === 'open' ? () => revoke(i) : undefined} />)}
     </Section>
-    <Section title={t('Members')} footer={t('Tap a member to make a password reset code. You never see their data.')}>
-      {members.map(m => <Row key={m.user_id} icon="personCircle" iconTint="var(--blue)" title={m.email} accessory="chevron" onClick={() => resetFor(m)} />)}
+    <Section title={t('Members')}>
+      {members.map(m => <Row key={m.user_id} icon="personCircle" title={m.email} accessory="chevron" onClick={() => resetFor(m)} />)}
     </Section>
   </>
 }
@@ -72,13 +72,9 @@ function InviteSheet({ close, onMade }) {
     share={t('Your openGym invite: {0}. Open {1} and tap “I have an invite code”.', fmtCode(code), location.origin)} />
   return <>
     <h3>{t('Create invite code')}</h3>
-    <input className="input" maxLength={80} placeholder={t('Who is it for? (only you see this)')} value={note} onChange={e => setNote(e.target.value)} />
-    <div style={{ height: 10 }} />
-    <input className="input" type="email" inputMode="email" autoCapitalize="none" placeholder={t('Their email (optional)')} value={email} onChange={e => setEmail(e.target.value)} />
-    <div className="dim small" style={{ marginTop: 6 }}>{t('With an email, only that address can use the code.')}</div>
-    <div style={{ height: 12 }} />
+    <div className="fields"><input className="input" maxLength={80} placeholder={t('Who is it for? (only you see this)')} value={note} onChange={e => setNote(e.target.value)} />
+    <input className="input" type="email" inputMode="email" autoCapitalize="none" placeholder={t('Their email (optional)')} value={email} onChange={e => setEmail(e.target.value)} /></div>
     <Button variant="primary" onClick={make} disabled={busy}>{busy ? t('Creating…') : t('Create code')}</Button>
-    <div style={{ height: 6 }} />
     <Button variant="ghost" className="dim" onClick={close}>{t('Cancel')}</Button>
   </>
 }
@@ -89,9 +85,9 @@ function CodeSheet({ code, title, who, note, share }) {
   return <div style={{ textAlign: 'center' }}>
     <h3 style={{ marginBottom: 2 }}>{title}</h3>
     {who && <div className="muted small" style={{ overflowWrap: 'anywhere' }}>{who}</div>}
-    <div style={{ fontSize: 28, fontWeight: 600, letterSpacing: '.08em', margin: '8px 0 14px', userSelect: 'all', overflowWrap: 'anywhere' }}>{c}</div>
+    <div className="code">{c}</div>
     <Button variant="primary" icon="clipboard" onClick={copy}>{t('Copy')}</Button>
-    {navigator.share && <><div style={{ height: 8 }} />
+    {navigator.share && <>
       <Button icon="upload" onClick={() => navigator.share({ text: share }).catch(() => {})}>{t('Share')}</Button></>}
     <div className="dim small" style={{ marginTop: 12 }}>{note}</div>
   </div>
@@ -111,16 +107,13 @@ function DeleteAccount({ close, exportFirst, onDeleted }) {
   }
   return <>
     <h3>{t('Delete your account?')}</h3>
-    <div className="muted small" style={{ marginBottom: 14, lineHeight: 1.5 }}>
+    <div className="muted shead">
       {t('Your workouts, plans and profile are removed from openGym for good. Export a backup first if you want to keep them.')}
     </div>
-    <Button icon="download" onClick={exportFirst}>{t('Export backup (JSON)')}</Button>
-    <div style={{ height: 12 }} />
+    <div className="fields"><Button icon="download" onClick={exportFirst}>{t('Export backup')}</Button>
     <input className="input" autoCapitalize="characters" autoCorrect="off" spellCheck={false} placeholder={t('Type DELETE to confirm')}
-      value={word} onChange={e => setWord(e.target.value)} />
-    <div style={{ height: 12 }} />
+      value={word} onChange={e => setWord(e.target.value)} /></div>
     <button className="btn danger" onClick={go} disabled={busy || word.trim() !== 'DELETE'}>{busy ? t('Deleting…') : t('Delete account')}</button>
-    <div style={{ height: 6 }} />
     <Button variant="ghost" className="dim" onClick={close} disabled={busy}>{t('Cancel')}</Button>
   </>
 }
