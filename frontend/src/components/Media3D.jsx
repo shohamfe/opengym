@@ -3,6 +3,7 @@ import { createPortal, flushSync } from 'react-dom'
 import { ExercisePlayer, Library } from '../player3d/index.ts'
 import { morph } from '../lib/morph.js'
 import { t } from '../lib/i18n.js'
+import { cap } from '../lib/format.js'
 import Icon from './Icon.jsx'
 
 // One library for every player, which also keeps the last few clips: an exercise that was
@@ -100,7 +101,7 @@ export default function Media3D({ clip, shares, sex, playing, label, color, read
       {mistakes && <button className="wide" aria-label={t('Common mistakes')} onClick={() => show(true, 0)}><Icon name="warn" />{t('Mistakes')}</button>}
     </span>}
     {open && createPortal(<div className="big3d" ref={big} role="dialog" aria-modal="true" aria-label={label} tabIndex={-1}><i className="edge" /><i className="edge low" />
-      <div className="row between"><h2 className="exn">{label}</h2>
+      <div className="row between"><h2 className="exn">{cap(label)}</h2>
         <button className="iconbtn" aria-label={t('Close')} onClick={() => show(false)}><Icon name="xmark" /></button></div>
       <div className="fig-in" />
       {mistakes && <div className="forms">

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { exOr } from '../lib/exercises.js'
-import { uid, exCount, weekOrder, DAYS } from '../lib/format.js'
+import { cap, uid, exCount, weekOrder, DAYS } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { cleanupSg, exLine, reorder, swapConfig } from '../lib/history.js'
 import { kindOf, muscleColor } from '../lib/kind.js'
@@ -90,7 +90,7 @@ export default function RoutineEdit() {
           <div className="item">
             <button className="rxo" onClick={() => openRow(i, ex, e)}>
               <Thumb ex={ex} />
-              <span className="grow"><span className="tt exn">{ex.n}</span><span className="ss"><PgBadge id={e.id} /><MachineNo id={e.id} />{exLine(e, S.unit)}</span></span>
+              <span className="grow"><span className="tt exn">{cap(ex.n)}</span><span className="ss"><PgBadge id={e.id} /><MachineNo id={e.id} />{exLine(e, S.unit)}</span></span>
             </button>
             {r.ex.length > 1 && <>
               <div className="grip" aria-hidden="true" {...grip(i)}><Icon name="grip" /></div>

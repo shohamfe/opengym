@@ -7,6 +7,10 @@ export const todayISO = () => {
 export const isoOf = d =>
   d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 
+// Exercise names arrive lowercase from the dataset. Done in the text, not with ::first-letter:
+// iPhones leave a ::first-letter out of the selection highlight.
+export const cap = s => String(s ?? '').replace(/^./u, c => c.toUpperCase())
+
 export const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 export const DAYS = ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa']
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

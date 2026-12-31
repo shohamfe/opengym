@@ -3,7 +3,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.js'
 import { t, dateLocale } from '../lib/i18n.js'
 import { back } from '../lib/nav.js'
-import { fmtNum } from '../lib/format.js'
+import { cap, fmtNum } from '../lib/format.js'
 import { exOr, EXIDX } from '../lib/exercises.js'
 import { setLabel, modeOf, isBw, fmtSec, EFFORT } from '../lib/history.js'
 import { kindOfWorkout, muscleColor } from '../lib/kind.js'
@@ -43,7 +43,7 @@ function ExerciseView({ w, e, close }) {
       : [...load(s), [fmtNum(s.r || 0), t('reps')]]
   const Vals = ({ s }) => vals(s).map(([v, u], i) => <span key={i} className="sv"><b className="d">{v}</b> {u}</span>)
   return <>
-    <h3 className="exn" dir="auto">{nameOf(e, ex)}</h3>
+    <h3 className="exn" dir="auto">{cap(nameOf(e, ex))}</h3>
     {sets.length ? <div className={'card setcard k-' + kindOfWorkout(w, S)}>
       {sets.map((s, i) => {
         const eff = s.rir != null ? 'rir' : s.rpe != null ? 'rpe' : null
@@ -115,7 +115,7 @@ export default function WorkoutView() {
           const ex = exOr(e.id), ds = done(e)
           return <button key={i} className="lrow tap exrow" onClick={() => exerciseViewSheet(w, e)}>
             <Thumb ex={ex} />
-            <span className="lrow-m"><span className="lrow-t exn" dir="auto">{nameOf(e, ex)}</span>
+            <span className="lrow-m"><span className="lrow-t exn" dir="auto">{cap(nameOf(e, ex))}</span>
               <span className="lrow-s">{ds.length ? ds.map(s => setLabel(e.id, s, e.target, { effort: false })).join(', ') : t('No sets logged')}</span></span>
             {w.prs?.includes(e.id) && <Icon name="trophy" className="cup" aria-label={t('Personal record')} />}
             <Icon name="chevronRight" className="lrow-c" />

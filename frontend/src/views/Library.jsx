@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
 import { BODYPARTS, allExercises, searchExercises, equipmentOf } from '../lib/exercises.js'
 import { bestWeightFor } from '../lib/history.js'
-import { fmtNum } from '../lib/format.js'
+import { cap, fmtNum } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { Thumb, MachineNo } from '../components/Media.jsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.jsx'
@@ -40,7 +40,7 @@ export default function Library() {
       return <div key={e.id} className="row" style={{ gap: 0 }}>
         <button className="lrow tap exrow" onClick={() => exerciseDetailSheet(e)}>
           <Thumb ex={e} />
-          <span className="lrow-m"><span className="lrow-t exn">{e.n}</span><span className="lrow-s tags"><PgBadge id={e.id} /><MachineNo id={e.id} /><span className="exn">{t(e.tg || e.bp)}, {t(e.eq)}</span></span></span>
+          <span className="lrow-m"><span className="lrow-t exn">{cap(e.n)}</span><span className="lrow-s tags"><PgBadge id={e.id} /><MachineNo id={e.id} /><span className="exn">{cap(t(e.tg || e.bp))}, {t(e.eq)}</span></span></span>
           {best > 0 && <b className="d" style={{ fontSize: 18 }} aria-label={t('Best') + ' ' + fmtNum(best) + ' ' + S.unit}>{fmtNum(best)}</b>}
         </button>
         <button className="addb" aria-label={t('Add {0} to a workout', e.n)} onClick={() => addToRoutineSheet(e)}><Icon name="plus" /></button>
