@@ -72,7 +72,7 @@ function Sheet({ sheet }) {
     )
   }
   if (sheet.kind === 'full') {
-    return <div ref={root}><div className="fullscreen" role="dialog" aria-modal="true" aria-label={sheet.label}>{sheet.render(close)}</div></div>
+    return <div ref={root}><div className="fullscreen" role="dialog" aria-modal="true" aria-label={sheet.label}>{sheet.render(close)}</div><i className="edge page" /><i className="edge page low" /></div>
   }
   return (
     <div ref={root}>

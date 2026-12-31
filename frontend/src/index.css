@@ -97,7 +97,9 @@ body{
 }
 /* Safari paints the strips behind its own bars from the page's background, or from an opaque fixed
    element that touches that edge. So a full-screen colour is the page's colour (--page), and .edge
-   is a thin strip for a screen whose top or bottom differs from its page. */
+   is a thin strip for a screen whose top or bottom differs from its page. The rules, from WebKit's
+   LocalFrameView::fixedContainerEdges: over 10px high, or its colour is ignored and one screenshot
+   of it is kept for good; and a plain background-color that does not animate. */
 html:has(:is(.welcome,.fin,.wk-none).k-push){--page:var(--push)}
 html:has(:is(.welcome,.fin,.wk-none).k-pull){--page:var(--pull)}
 html:has(:is(.welcome,.fin,.wk-none).k-legs){--page:var(--legs)}
@@ -107,7 +109,10 @@ html:has(.wk>.wk-stage){--top:#fff}
 html:has(.pheadw.k-push){--top:var(--push)}
 html:has(.pheadw.k-pull){--top:var(--pull)}
 html:has(.pheadw.k-legs){--top:var(--legs)}
-.edge{position:fixed;inset:0 0 auto;height:8px;background:#fff;pointer-events:none}
+.edge{position:fixed;inset:0 0 auto;height:12px;background:#fff;pointer-events:none}
+.edge.page{z-index:2;background:var(--page)}
+.edge.low{inset:auto 0 0}
+@media (display-mode:standalone){.edge{display:none!important}}
 button{font:inherit;color:inherit;background:none;border:none;cursor:pointer;letter-spacing:inherit}
 input,select,textarea{font:inherit;color:var(--label);letter-spacing:inherit}
 img{max-width:100%}
@@ -536,10 +541,14 @@ html:has(.big3d){--page:#fff;overflow:hidden}
 #modal-root{position:fixed;inset:0;z-index:100;display:none}
 #modal-root.open{display:block}
 .mback{position:absolute;inset:0;background:rgba(16,14,21,.5);touch-action:none;overscroll-behavior:none;animation:fade .42s var(--drawer)}
-/* the same strip, as dark as the backdrop makes it: Safari does not see through .mback */
-.edge.dim{--on:color-mix(in srgb,var(--top),rgb(16,14,21));background:var(--on);animation:dim .42s var(--drawer)}
-@keyframes dim{from{background:var(--top)}}
-.out>.edge.dim{background:var(--top);opacity:0;transform:none!important;transition:background .3s ease-in-out,opacity .1s .3s}
+/* the same strip, as dark as the backdrop makes it. Its colour is final at once, for Safari; the
+   gradient over it (which Safari's rule skips) is what fades, in step with the backdrop. */
+.edge.dim{--on:color-mix(in srgb,var(--top),rgb(16,14,21));background:var(--on)}
+.edge.dim::before{content:'';position:absolute;inset:0;background:linear-gradient(var(--top),var(--top));opacity:0;animation:undim .42s var(--drawer)}
+@keyframes undim{from{opacity:1}}
+.mghost>.edge.dim{background:var(--top);transform:none!important}
+.mghost>.edge.dim::before{background:linear-gradient(var(--on),var(--on));opacity:1;animation:none;transition:opacity .3s ease-in-out}
+.out>.edge.dim::before{opacity:0!important}
 .sheet{
   --surface:var(--bg);--surface-2:var(--bg);--nest:var(--step);--foot:calc(max(var(--sab),6px) + 10px);
   position:absolute;left:0;right:0;bottom:0;z-index:1;max-width:600px;margin-inline:auto;
@@ -1040,7 +1049,7 @@ button.card{transition:transform var(--fast) var(--ease)} button.card:active{tra
 .btn.ink{background:var(--label);color:var(--bg)}
 /* a workout's page: the colour runs to the screen edges */
 .pheadw{margin:calc(-1*(var(--sat) + 12px)) calc(-1*var(--pad)) 16px}
-.pheadw>.edge{position:sticky;top:0;display:block;margin-bottom:-8px;background:var(--c);z-index:2}
+.pheadw>.edge{position:sticky;top:0;display:block;margin-bottom:-12px;background:var(--c);z-index:2}
 .phead{position:relative;overflow:hidden;padding:calc(var(--sat) + 8px) 20px 22px;min-height:calc(var(--sat) + 220px);border-radius:0 0 40px 40px;background:var(--c);color:var(--ink);display:flex;flex-direction:column;justify-content:space-between;gap:18px}
 .phead>*{position:relative;z-index:1}
 .phead>.row{margin:0 -4px}
