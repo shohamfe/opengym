@@ -129,7 +129,7 @@ function BwSheet({ required, onDone, close }) {
     <div style={{ height: 14 }} />
     <Button variant="primary" onClick={save}>{required ? t('Save & start workout') : t('Save')}</Button>
     {required && <>
-      <Button variant="ghost" onClick={() => { close(); onDone && onDone(null) }}>{t('Skip today')}</Button>
+      <Button variant="ghost" onClick={() => { close(); onDone && onDone(null) }}>{t('Start without weighing in')}</Button>
       <Button variant="ghost" className="dim" onClick={() => { close(); nav('/workout') }}>{t('Choose a different workout')}</Button>
     </>}
     {!required && recent.length > 0 && <>
