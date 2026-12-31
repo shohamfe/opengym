@@ -32,13 +32,15 @@ function Sheet({ sheet }) {
       drag.current = { startY: null, delta: 0 }
       return
     }
-    drag.current = { startY: el.scrollTop <= 0 ? e.touches[0].clientY : null, delta: 0, at: e.timeStamp }
+    // by the grab bar it can be pulled at any scroll position, elsewhere only from the top
+    const y = e.touches[0].clientY, grab = y - el.getBoundingClientRect().top < 44
+    drag.current = { startY: grab || el.scrollTop <= 0 ? y : null, grab, delta: 0, at: e.timeStamp }
   }
   const onTouchMove = e => {
     const el = ref.current, d = drag.current
     if (d.startY === null) return
     d.delta = e.touches[0].clientY - d.startY
-    if (d.delta > 0 && el.scrollTop <= 0) {
+    if (d.delta > 0 && (d.grab || el.scrollTop <= 0)) {
       e.preventDefault()
       el.style.transition = 'none'
       el.style.transform = `translateY(${d.delta}px)`
