@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI, armStale, cancelStale } from './store/useUI.js'
 import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, isUnilateralEx, allExercises, searchExercises, machineOf, setMachine, MACHINE_INPUT, equipmentOf } from './lib/exercises.js'
-import { fmtDate, fmtNum, todayISO, uid, exCount, DAYN, DAYS } from './lib/format.js'
+import { cap, fmtDate, fmtNum, todayISO, uid, exCount, DAYN, DAYS } from './lib/format.js'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, lastBW, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, isBw, isPerSide, sideReps, swapConfig } from './lib/history.js'
 import { isWork, cleanSet } from './lib/tech.js'
 import { beep } from './lib/sound.js'
@@ -310,7 +310,7 @@ function ExerciseDetail({ ex, close }) {
   const mac = machineOf(st, ex)
   const nums = [best > 0 && [fmtNum(best), t('best, {0}', st.unit)], est && [fmtNum(est.est), t('one-rep max')], times > 0 && [times, t(times === 1 ? 'workout' : 'workouts')]].filter(Boolean)
   return <div className={'k-' + kindOf({ ex: [{ id: ex.id, sets: 1 }] })}>
-    <h3 className="exn">{ex.n}</h3>
+    <h3 className="exn">{cap(ex.n)}</h3>
     <Media ex={ex} />
     <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '0 4px 12px' }}>
       <PgBadge id={ex.id} button />
@@ -490,7 +490,7 @@ function ExercisePicker({ onPick: pick, like, good, query }) {
     </div>}
     <div className="sect-b">
       {f.slice(0, shown).map(e => <button key={e.id} className="lrow tap exrow" onClick={() => onPick(e)}>
-        <Thumb ex={e} /><span className="lrow-m"><span className="exn">{e.n}</span><span className="lrow-s tags"><PgBadge id={e.id} /><MachineNo id={e.id} /><span className="exn">{t(e.tg || e.bp)}, {t(e.eq)}</span></span></span>
+        <Thumb ex={e} /><span className="lrow-m"><span className="exn">{cap(e.n)}</span><span className="lrow-s tags"><PgBadge id={e.id} /><MachineNo id={e.id} /><span className="exn">{cap(t(e.tg || e.bp))}, {t(e.eq)}</span></span></span>
         {usage[e.id] && <Icon name="check" className="lrow-c" aria-label={t('Yours')} />}</button>)}
       {f.length === 0 && <div className="empty">{chosen && !q ? t('Nothing chosen yet — add exercises and they’ll show up here.') : t('No match')}</div>}
       {!like && f.length <= shown && <Row icon="plus" title={t('Create your own')} onClick={() => customExSheet(null, ex => onPick(ex), q.trim())} />}
@@ -570,7 +570,7 @@ function ExConfig({ ex, existing, onSave, onDelete, close, routine, onSwap, extr
     }
   }
   return <>
-    <h3 className="exn">{ex.n}</h3>
+    <h3 className="exn">{cap(ex.n)}</h3>
     <div className={'tint k-' + kindOf({ ex: [{ id: ex.id, sets: 1 }] })}>
       {(cardio ? [['sets', t('Intervals'), 1], ['min', t('Minutes'), 1], ['speed', t('km/h'), 0.5]]
         : [['sets', t('Sets'), 1], mode === 'time' ? ['sec', t('Seconds'), 5] : ['reps', t('Reps'), perSide ? 2 : 1],
@@ -815,7 +815,7 @@ function StartWarning({ rid, close }) {
       {bad.map(({ e, i }) => { const ex = EXIDX[e.id]; return <div key={i} className="item" style={{ minHeight: 56 }}>
         <Thumb ex={ex} />
         {/* Swap sits under the reason: beside it, the reason was squeezed to ~4 words a line at 320px */}
-        <div className="grow"><div className="tt exn">{ex.n}</div><div className="ss">{t(reasonOf(e.id, st))}</div>
+        <div className="grow"><div className="tt exn">{cap(ex.n)}</div><div className="ss">{t(reasonOf(e.id, st))}</div>
           <Button size="sm" variant="tinted" icon="shuffle" style={{ marginTop: 8 }} onClick={() => swap(i, ex)}>{t('Swap')}</Button></div>
       </div> })}
     </div>}
@@ -846,7 +846,6 @@ export function beginWorkout(routineId, bw) {
 function FinishSummary({ w, prs, e1prs = [], close }) {
   const st = useStore(s => s.S)
   const exName = id => (EXIDX[id] || {}).n || id
-  const cap = n => n.replace(/^./, c => c.toUpperCase())
   const topW = id => Math.max(0, ...((w.entries.find(e => e.id === id) || {}).sets || []).filter(isWork).map(s => s.w || 0))
   const preg = !!pregOf(st), kind = kindOfWorkout(w, st), n = setsDone(w)
   const load = loadOfWorkouts([w])
@@ -891,7 +890,7 @@ function FinishSheet({ close, auto, last }) {
     {last && asksEffort(st, A.entries[last.idx], A.entries[last.idx]?.sets[last.i]) && <div className="card"><Effort idx={last.idx} i={last.i} /></div>}
     {loaded.length > 0 && <Section title={t('Next time starts from')}>
       {loaded.map(({ e, i }) => <div key={i} className="lrow">
-        <span className="lrow-m"><span className="exn">{(EXIDX[e.id] || {}).n || e.id}</span></span>
+        <span className="lrow-m"><span className="exn">{cap((EXIDX[e.id] || {}).n || e.id)}</span></span>
         <Stepper value={tops[i] ?? maxW(e)} step={2.5} onChange={v => setTops(o => ({ ...o, [i]: v }))} />
       </div>)}
     </Section>}

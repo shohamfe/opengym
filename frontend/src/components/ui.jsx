@@ -15,6 +15,7 @@
 
 import { useRef, useState, useEffect, useCallback, forwardRef } from 'react'
 import Icon from './Icon.jsx'
+import { cap } from '../lib/format.js'
 
 /* ============================ text ============================ */
 
@@ -254,7 +255,7 @@ export const optionSheet = ({ title, value, options, onChange }) => require_ui()
     {options.map(o => (
       <button key={o.value} role="radio" aria-checked={o.value === value} className={'lrow tap' + (o.media ? ' exrow' : '')} onClick={() => { close(); onChange(o.value) }}>
         {o.media}
-        <span className="lrow-m"><span className={'lrow-t' + (o.media ? ' exn' : '')}>{o.label}</span>
+        <span className="lrow-m"><span className={'lrow-t' + (o.media ? ' exn' : '')}>{o.media ? cap(o.label) : o.label}</span>
           {o.subtitle && <span className="lrow-s">{o.subtitle}</span>}</span>
         {o.value === value && <Icon name="check" className="lrow-k" />}
       </button>

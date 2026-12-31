@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { EXIDX } from '../lib/exercises.js'
 import { lastBW, setLabel, modeOf, effortOf } from '../lib/history.js'
-import { fmtNum, fmtDate, todayISO, weekKey } from '../lib/format.js'
+import { cap, fmtNum, fmtDate, todayISO, weekKey } from '../lib/format.js'
 import { t } from '../lib/i18n.js'
 import { bwSheet, goalSheet, dayWorkoutsSheet, WorkoutRow } from '../sheets.jsx'
 import LineChart from '../components/LineChart.jsx'
@@ -217,7 +217,7 @@ function ExerciseProgress({ S }) {
   const lastP = pts[pts.length - 1], delta = pts.length > 1 ? lastP.y - pts[0].y : null
   return <section className="card">
     <button className="expick" onClick={() => optionSheet({ title: t('Exercise'), value: curEx, onChange: setExId, options: exHist.map(id => ({ value: id, label: EXIDX[id].n, media: <Thumb ex={EXIDX[id]} /> })) })}>
-      <Thumb ex={EXIDX[curEx]} /><span className="exn">{EXIDX[curEx].n}</span><Icon name="chevronDown" /></button>
+      <Thumb ex={EXIDX[curEx]} /><span className="exn">{cap(EXIDX[curEx].n)}</span><Icon name="chevronDown" /></button>
     {lastP ? <>
       <div className="bigrow"><p><span className="d">{curTimed && !onEff ? Math.round(lastP.y) : fmtNum(lastP.y)}</span> {unit}</p>
         <p><span className="muted small">{fmtDate(lastP.d, true)}</span>{delta != null && t('{0} since {1}', signed(Math.round(delta * 10) / 10), fmtDate(pts[0].d))}</p></div>

@@ -138,9 +138,7 @@ button,.chip,.tile,.item,.cal-d,.hm-c,.lrow,.seg button,.stp button,.sld
 .small{font-size:14px;line-height:1.38}
 .accent{color:var(--acc-2)}
 .capitalize{text-transform:capitalize}
-/* exercise names arrive lowercase from the dataset: only the first letter goes up */
 .exn{display:block}
-.exn::first-letter{text-transform:uppercase}
 .nocap,.tag.nocap,.chip.nocap{text-transform:none}
 
 /* ---------------------------------------------------------------- layout -- */
@@ -986,7 +984,6 @@ button.card{transition:transform var(--fast) var(--ease)} button.card:active{tra
 .badge{width:40px;height:40px;border-radius:50%;flex:none;display:grid;place-items:center;font:900 18px var(--num);background:var(--surface-2);color:var(--label)}
 .badge.c{background:var(--pull);color:var(--ink)}
 .menu-t{font-size:14px;font-weight:600;color:var(--label-2);padding:10px 8px 4px}
-.menu-t::first-letter{text-transform:uppercase}
 .exrow{min-height:76px}
 .exrow.cur{background:var(--surface-2)}
 .exrow .exn{line-height:1.25}

@@ -4,7 +4,7 @@ import { useStore } from '../store/useStore.js'
 import { useUI, armStale, cancelStale } from '../store/useUI.js'
 import { exOr, machineOf, setMachine, MACHINE_INPUT } from '../lib/exercises.js'
 import { effectiveRoutine, lastEntryFor, lastLine, bestWeightFor, buildSets, supersetUnits, swapConfig, unitOf, setLabel, modeOf, isBw, isPerSide, sideReps, repStep, fmtSec, EFFORT, effortOf } from '../lib/history.js'
-import { fmtNum, fmtDate, todayISO, exCount } from '../lib/format.js'
+import { cap, fmtNum, fmtDate, todayISO, exCount } from '../lib/format.js'
 import { play, vibrate } from '../lib/sound.js'
 import setDoneSnd from '../assets/sounds/set-done.mp3'
 import exDoneSnd from '../assets/sounds/exercise-done.mp3'
@@ -327,7 +327,7 @@ function ListSheet({ onAdd, close }) {
     <h3>{A.name}</h3>
     <div className="sect-b">{A.entries.map((e, k) => <button key={k} className={'lrow tap exrow' + (k === A.cur ? ' cur' : '')} aria-current={k === A.cur || undefined} onClick={() => { update(s => { s.active.cur = k }); close() }}>
       <Thumb ex={exOr(e.id)} />
-      <span className="lrow-m"><span className="exn">{exOr(e.id).n}</span><span className="dots">{e.sets.map((s, i) => <i key={i} className={s.done ? 'on' : ''} />)}</span></span>
+      <span className="lrow-m"><span className="exn">{cap(exOr(e.id).n)}</span><span className="dots">{e.sets.map((s, i) => <i key={i} className={s.done ? 'on' : ''} />)}</span></span>
       {unitOf(units, k).length > 1 && <Icon name="link" className="lrow-c" style={{ margin: 0 }} aria-label={t('Superset')} />}
       {exDone(e) && <Icon name="check" className="lrow-k" />}
     </button>)}
@@ -339,14 +339,14 @@ function MenuSheet({ e, idx, start, name, act, close }) {
   const S = useStore(s => s.S), into = useElapsed(start)
   const go = fn => () => { close(); fn() }
   return <>
-    {e && <><p className="menu-t">{exOr(e.id).n}</p><div className="sect-b">
+    {e && <><p className="menu-t">{cap(exOr(e.id).n)}</p><div className="sect-b">
       <Row icon="shuffle" title={t('Swap exercise')} accessory="chevron" onClick={go(act.swap)} />
       <Row icon="info" title={t('How to do it')} accessory="chevron" onClick={go(() => exerciseDetailSheet(exOr(e.id)))} />
       <Row icon="gear" title={t('Exercise settings')} accessory="chevron" onClick={go(act.settings)} />
       {machineOf(S, exOr(e.id)) != null && <Row icon="machine" title={t('Machine number')} value={machineOf(S, exOr(e.id))} accessory="chevron" onClick={go(() => machineSheet(exOr(e.id)))} />}
       {modeFor(e) === 'reps' && S.active?.entries[idx] && <HoldSwitch e={S.active.entries[idx]} idx={idx} />}
     </div></>}
-    <p className="menu-t">{name}, {into}</p>
+    <p className="menu-t">{cap(name)}, {into}</p>
     <div className="sect-b">
       {pregOf(S) && <Row icon="heart" title={t('Warning signs')} accessory="chevron" onClick={go(() => pregnancySheet(null, 'warn'))} />}
       <Row icon="plus" title={t('Add an exercise')} accessory="chevron" onClick={go(act.add)} />
@@ -492,7 +492,7 @@ function ActiveWorkout() {
     </div>
     <div className="wk-head">
       <div className="row" style={{ gap: 8 }}>
-        <h1 key={cur} className="exn">{ex.n}</h1>
+        <h1 key={cur} className="exn">{cap(ex.n)}</h1>
         {!timer && !work && A.entries.length > 1 && <>
           <button className="iconbtn" aria-label={t('Previous exercise')} disabled={!cur} onClick={() => go(-1)}><Icon name="chevronLeft" /></button>
           <button className="pos d" aria-label={t('All exercises in this workout')} onClick={list}>{cur + 1}/{A.entries.length}</button>
