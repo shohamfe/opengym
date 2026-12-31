@@ -17,7 +17,7 @@ export default function Library() {
   const [bp, setBp] = useState('')
   const [eq, setEq] = useState('')
   const [shown, setShown] = useState(40)
-  const base = searchExercises(allExercises(S).filter(e => !bp || e.bp === bp), q, S.machines)
+  const base = searchExercises(allExercises(S).filter(e => !bp || e.bp === bp), q, S)
   const eqOpts = equipmentOf(base)
   // Drop the equipment filter if the search narrowed it away, so you never hit a dead end.
   const eqOn = eqOpts.includes(eq) ? eq : ''
@@ -27,7 +27,7 @@ export default function Library() {
 
   return <div className="col" style={{ gap: 12 }}>
     <div className="hdr" style={{ margin: '4px 0 6px' }}><h1>{t('Exercises')}</h1></div>
-    <SearchField autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-label={t('Search')} placeholder={t('Name or machine number')}
+    <SearchField autoCorrect="off" autoCapitalize="off" spellCheck={false} aria-label={t('Search')} placeholder={t(S.machineNos === false ? 'Search' : 'Name or machine number')}
       value={q} onChange={e => search(e.target.value)} onClear={() => search('')} />
     <div className="chips">
       {eqOpts.length > 1 && <button className={'chip' + (eqOn ? ' on' : '')} onClick={() => optionSheet({ title: t('Equipment'), value: eqOn, onChange: v => { setEq(v); setShown(40) },
