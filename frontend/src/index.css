@@ -899,7 +899,7 @@ button.card{transition:transform var(--fast) var(--ease)} button.card:active{tra
 .panel .rbtn{width:68px;height:68px}
 @media (max-height:780px){.kitbox{height:104px}.bign .num{height:56px;line-height:56px;font-size:calc(56px*var(--sz,1))}.bign button{height:46px}.panel{gap:0;padding:12px}.panel .btn.primary{min-height:60px}.panel .rbtn{width:60px;height:60px}}
 @media (max-height:690px){.kitbox{height:92px}.bign .num{height:46px;line-height:46px;font-size:calc(48px*var(--sz,1))}.bign p{margin-bottom:4px}.bign button{height:44px}.panel .btn.primary{min-height:56px}.panel .rbtn{width:56px;height:56px}}
-@media (max-height:600px){.kitbox:has(.kit),.eff p{display:none}.panel.dark{padding-top:10px}.panel.dark .count .d{font-size:60px}.eff button{height:44px}}
+@media (max-height:600px){.kitbox:has(.kit),.eff p{display:none}.panel.dark{padding-top:10px}.eff button{height:44px}}
 /* what to load, drawn */
 .kit{width:100%;text-align:center}
 .kit>p{font-weight:600;font-size:15px;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -956,6 +956,16 @@ button.card{transition:transform var(--fast) var(--ease)} button.card:active{tra
 .panel.work .count{margin:auto}
 .panel.work .count .d{font-size:128px}
 @media (max-height:690px){.count .d{font-size:76px}.panel:is(.dark,.work) .row .btn{min-height:56px}}
+.upnext{width:100%;text-align:center;font-weight:600}
+.upnext .d{font-size:38px;line-height:1.15}
+.upnext>div{display:flex;gap:5px;margin-top:10px}
+.upnext span{flex:1 1 0;min-width:0;height:28px;border-radius:14px;background:rgba(255,255,255,.16);display:grid;place-items:center;font-size:14px;font-weight:700;overflow:hidden;white-space:nowrap}
+.upnext .done{background:var(--ink)}
+.upnext .on{background:#fff}
+.panel.dark .count .d{font-size:88px}
+@media (max-height:780px){.panel.dark .count .d{font-size:72px}.upnext .d{font-size:32px}}
+@media (max-height:690px),(max-width:350px){.upnext span{height:8px;font-size:0}.panel.dark .eff p{margin-bottom:6px}}
+@media (max-height:600px){.panel.dark .count p:first-child{display:none}.panel.dark .count .d{font-size:60px}.upnext .d{font-size:28px}.upnext>div{margin-top:6px}}
 .eff{width:100%}
 .eff p{font-weight:600;text-align:center;margin-bottom:10px}
 .eff>div{display:flex;gap:6px}

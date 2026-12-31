@@ -282,17 +282,24 @@ function HoldSwitch({ e, idx }) {
 }
 
 // Between sets: how long is left, what comes next, and how hard the last one was.
-function RestPanel({ timer, kind, start, asks, next }) {
+function RestPanel({ timer, kind, start, asks, e, names, next }) {
   const { addRest, stopRest } = useUI.getState()
   const S = useStore(s => s.S)
   const into = useElapsed(start)
+  const s = next && (next.j == null ? e.sets[next.i] : e.sets[next.i].parts[next.j])
+  const sets = names.filter(x => x.j == null && !isWarm(e.sets[x.i])), at = next ? sets.findIndex(x => x.i === next.i && x.j === next.j) : -1
   const f = EFFORT[effortOf(S)]?.f
   const ask = asks.find(a => S.active.entries[a.idx]?.sets[a.i]?.[f] == null) || asks[asks.length - 1]
   const askable = ask && asksEffort(S, S.active.entries[ask.idx], S.active.entries[ask.idx]?.sets[ask.i])
   return <div className="panel dark">
     <Buddy kind={kind} mood="rest" className="on-top" />
     <div className="clip"><div className="fill" style={{ transform: `scaleY(${timer.total ? timer.left / timer.total : 0})` }} /></div>
-    <div className="count"><p>{t('Rest, {0} into the workout', into)}</p><p className="d" role="timer">{clock(timer.left)}</p><p>{next}</p></div>
+    <div className="count"><p>{t('Rest, {0} into the workout', into)}</p><p className="d" role="timer">{clock(timer.left)}</p></div>
+    {next && <div className="upnext">
+      <p>{t('Next: {0}', at < 0 ? next.long : t('Set {0} of {1}', at + 1, sets.length))}</p>
+      <p className="d">{modeFor(e) !== 'reps' ? stepText(e, next) : s.w > 0 ? fmtNum(s.w) + ' ' + S.unit + ' × ' + s.r : t('{0} reps', s.r)}</p>
+      <div>{sets.map(x => <span key={x.i} className={x.i === next.i ? 'on' : stepDone(e, x) ? 'done' : ''}>{sets.length < 6 && x.i !== next.i && stepDone(e, x) && stepText(e, x)}</span>)}</div>
+    </div>}
     {askable && <Effort idx={ask.idx} i={ask.i} title={asks.length > 1 ? exOr(S.active.entries[ask.idx].id).n : undefined} />}
     <div className="row" style={{ gap: 8 }}>
       <Button aria-label={t('{0} seconds less', 15)} onClick={() => addRest(-15)}>−15</Button>
@@ -474,9 +481,7 @@ function ActiveWorkout() {
 
   const ex = exOr(e.id), last = lastEntryFor(S, e.id), plan = reason(e), mac = machineOf(S, ex)
   const left = A.entries.findIndex((x, k) => k !== cur && !exDone(x))
-  const upNext = openStep(e), nx = upNext && stepNames(e).find(x => x.i === upNext.i && x.j === upNext.j)
-  const s = upNext && (upNext.j == null ? e.sets[upNext.i] : e.sets[upNext.i].parts[upNext.j])
-  const nextText = nx && t('Next: {0}', [nx.long, ...(modeFor(e) === 'reps' ? [(s.w > 0 ? fmtNum(s.w) + ' ' + S.unit + ' × ' : '') + s.r] : [stepText(e, upNext)])].join(', '))
+  const names = stepNames(e), upNext = openStep(e), next = upNext && names.find(x => x.i === upNext.i && x.j === upNext.j)
   return <div className={'wk k-' + kind}>
     <i className="edge" />
     <div className="wk-stage">
@@ -502,7 +507,7 @@ function ActiveWorkout() {
       </div>
       <GentleTip />
     </div>
-    {work ? <WorkPanel work={work} /> : timer ? <RestPanel timer={timer} kind={kind} start={A.start} asks={asks} next={nextText} />
+    {work ? <WorkPanel work={work} /> : timer ? <RestPanel timer={timer} kind={kind} start={A.start} asks={asks} e={e} names={names} next={next} />
       : <SetPanel key={cur} e={e} idx={cur} kind={kind} step={step} setSel={setSel} onField={onField} onTick={(st, on, el) => onTick(cur, st, on, el)} onTimed={i => startTimed(cur, i)}
         next={left >= 0 ? { label: t('Next exercise'), go: () => update(s2 => { s2.active.cur = left }) } : { label: t('Finish workout'), go: () => finishWorkout() }} />}
   </div>
