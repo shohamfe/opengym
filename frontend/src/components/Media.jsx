@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useState } from 'react'
-import { imgSrc, gifSrc, mediaOf } from '../lib/exercises.js'
+import { imgSrc, gifSrc, mediaOf, machineOf, exOr } from '../lib/exercises.js'
 import { useStore } from '../store/useStore.js'
 import { t } from '../lib/i18n.js'
 import { EX3D } from '../lib/ex3d.js'
@@ -78,6 +78,6 @@ export function Thumb({ ex: base }) {
 
 // "Machine 12": the number on the machine in the user's gym, set in the exercise details.
 export function MachineNo({ id }) {
-  const no = useStore(s => s.S.machines?.[id])
+  const no = useStore(s => machineOf(s.S, exOr(id)))
   return no ? <span className="tag mno">{t('Machine {0}', no)}</span> : null
 }

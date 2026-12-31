@@ -134,6 +134,7 @@ export default function Settings() {
       <Row icon="bell" title={t('Sounds')}><Switch checked={!!S.sound} onChange={v => update(s => { s.sound = v })} /></Row>
       {voiceSupported() && <Row icon="play" title={t('Read sets aloud')}>
         <Switch checked={!!S.voice} onChange={v => { update(s => { s.voice = v || undefined }); if (v) say(t('Voice on')) }} /></Row>}
+      <Row icon="machine" title={t('Machine numbers')}><Switch checked={S.machineNos !== false} onChange={v => update(s => { s.machineNos = v })} /></Row>
       {wakeOK && <Row icon="sun" title={t('Keep screen awake')}><Switch checked={S.keepAwake !== false} onChange={v => update(s => { s.keepAwake = v })} /></Row>}
       {(user || MOBILE || SUPABASE) && <Row icon="flag" title={t('Notifications')} accessory="chevron" onClick={() => useUI.getState().openSheet(() => <NotificationsSheet />)} />}
     </Section>

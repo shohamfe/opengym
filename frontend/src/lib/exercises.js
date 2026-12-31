@@ -49,16 +49,20 @@ export const allExercises = st => [...(st.customEx || []), ...EXDB]
 
 // How a machine is labelled in the gym: "12", "12A". Typed loosely ("#12 a"), kept as one form.
 export const machineNo = v => String(v ?? '').replace(/[\s#]/g, '').toUpperCase()
+// Free weights and bodyweight have none. A custom exercise doesn't say what it is done on, so it may.
+const ON_MACHINE = /machine|cable|bike|ergometer|custom/
+/** The number to show: '' when it has none yet, null when there is nothing to show (or it is off in Settings). */
+export const machineOf = (S, ex) => S.machineNos !== false && ON_MACHINE.test(ex.eq) ? machineNo(S.machines?.[ex.id]) : null
 export const setMachine = (S, id, v) => { S.machines ||= {}; const no = machineNo(v); if (no) S.machines[id] = no; else delete S.machines[id] }
 export const MACHINE_INPUT = { maxLength: 8, autoCapitalize: 'characters', autoCorrect: 'off', autoComplete: 'off', spellCheck: false, enterKeyHint: 'done' }
 
 // Text search over a list of exercises. A number (12, #12, 12A) also finds the exercises on that
 // machine in the user's gym (S.machines: exercise id -> number), and puts them first.
-export function searchExercises(list, q, machines) {
+export function searchExercises(list, q, S) {
   const ql = q.toLowerCase().trim()
   if (!ql) return list
   const no = machineNo(q)
-  const onMachine = no ? list.filter(e => machineNo(machines?.[e.id]) === no) : []
+  const onMachine = no ? list.filter(e => machineOf(S, e) === no) : []
   return [...onMachine, ...list.filter(e => !onMachine.includes(e) &&
     (e.n.toLowerCase().includes(ql) || e.tg.includes(ql) || e.eq.includes(ql) || (e.desc || '').toLowerCase().includes(ql)))]
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useStore } from './store/useStore.js'
 import { useUI, armStale, cancelStale } from './store/useUI.js'
-import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, isUnilateralEx, allExercises, searchExercises, setMachine, MACHINE_INPUT, equipmentOf } from './lib/exercises.js'
+import { EXIDX, BODYPARTS, isCardio, isBodyweightEq, isUnilateralEx, allExercises, searchExercises, machineOf, setMachine, MACHINE_INPUT, equipmentOf } from './lib/exercises.js'
 import { fmtDate, fmtNum, todayISO, uid, exCount, DAYN, DAYS } from './lib/format.js'
 import { lastEntryFor, bestWeightFor, buildSets, effectiveRoutineId, workoutVolume, setsDone, lastBW, setLabel, defaultConfig, cleanupSg, modeOf, effortOf, isBw, isPerSide, sideReps, swapConfig } from './lib/history.js'
 import { isWork, cleanSet } from './lib/tech.js'
@@ -307,6 +307,7 @@ function ExerciseDetail({ ex, close }) {
   const best = preg ? 0 : bestWeightFor(st, ex.id)
   const est = preg || isCardio(ex) ? null : best1RM(st, ex.id)
   const times = st.workouts.filter(w => w.entries.some(e => e.id === ex.id)).length
+  const mac = machineOf(st, ex)
   const nums = [best > 0 && [fmtNum(best), t('best, {0}', st.unit)], est && [fmtNum(est.est), t('one-rep max')], times > 0 && [times, t(times === 1 ? 'workout' : 'workouts')]].filter(Boolean)
   return <div className={'k-' + kindOf({ ex: [{ id: ex.id, sets: 1 }] })}>
     <h3 className="exn">{ex.n}</h3>
@@ -316,13 +317,13 @@ function ExerciseDetail({ ex, close }) {
       {[...new Set([ex.tg || ex.bp, ex.eq, ...(ex.sm || []).slice(0, 3)])].filter(Boolean).map(x => <span key={x} className="tag">{t(x)}</span>)}
     </div>
     {nums.length > 0 && <div className="nums">{nums.map(([v, l]) => <div key={l}><p className="d">{v}</p><p>{l}</p></div>)}</div>}
-    <div className="sect-b" style={{ marginBlock: 8 }}>
-      <Row icon="dumbbell" title={t('Machine number')}>
-        <input {...MACHINE_INPUT} className="hfield" placeholder="–" aria-label={t('Machine number')} value={st.machines?.[ex.id] ?? ''}
+    {(last || mac != null) && <div className="sect-b" style={{ marginBlock: 8 }}>
+      {mac != null && <Row icon="machine" title={t('Machine number')}>
+        <input {...MACHINE_INPUT} className="hfield" placeholder="–" aria-label={t('Machine number')} value={mac}
           onChange={e => update(s => setMachine(s, ex.id, e.target.value))} style={{ width: 92 }} />
-      </Row>
+      </Row>}
       {last && <Row icon="history" title={t('Last time')} subtitle={fmtDate(last.d, true) + ': ' + last.sets.map(s => setLabel(ex.id, s, last.target)).join(', ')} />}
-    </div>
+    </div>}
     {labelOf(ex.id, st) && <>
       <div className={'exnote pgnote ' + { avoid: 'avoid', caution: 'care', rec: 'good' }[labelOf(ex.id, st)]}>{t(reasonOf(ex.id, st))}</div>
       <Button size="sm" variant="ghost" trailingIcon="chevronRight" style={{ marginBottom: 8 }} onClick={() => pregnancySheet()}>{t('About exercise in pregnancy')}</Button>
@@ -460,7 +461,7 @@ function ExercisePicker({ onPick: pick, like, good, query }) {
   const [shown, setShown] = useState(50)
   const chosen = !sim && bp === '★'
   const pre = searchExercises(all.filter(e => e.id !== like?.id &&
-    (sim ? e[sim] === like[sim] : chosen ? usage[e.id] : (!bp || e.bp === bp))), q, st.machines)
+    (sim ? e[sim] === like[sim] : chosen ? usage[e.id] : (!bp || e.bp === bp))), q, st)
   let base = pre.filter(pgOk)
   const hidden = preg && pg === 'safe' ? pre.length - base.length : 0
   if (chosen) base = [...base].sort((a, b) => (usage[b.id] - usage[a.id]) || (a.n < b.n ? -1 : 1))
@@ -471,7 +472,7 @@ function ExercisePicker({ onPick: pick, like, good, query }) {
   const chosenCount = Object.keys(usage).length
   return <>
     <h3>{like ? t('Swap exercise') : t('Add an exercise')}</h3>
-    <SearchField placeholder={t('Name or machine number')} aria-label={t('Search')} value={q} onChange={e => { setQ(e.target.value); setShown(50) }} onClear={() => { setQ(''); setShown(50) }} />
+    <SearchField placeholder={t(st.machineNos === false ? 'Search' : 'Name or machine number')} aria-label={t('Search')} value={q} onChange={e => { setQ(e.target.value); setShown(50) }} onClear={() => { setQ(''); setShown(50) }} />
     {preg && <Segmented className="pgseg" value={pg} onChange={v => { setPg(v); setShown(50) }}
       options={[{ value: 'all', label: t('All') }, { value: 'safe', label: t('Hide avoid') }, { value: 'good', label: t('Good picks') }]} />}
     {like &&<div className="chips" style={{ marginTop: 10, marginBottom: 6 }}>
